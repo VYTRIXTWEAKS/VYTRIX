@@ -157,7 +157,7 @@ public sealed class TweaksPage : PageBase
         var rail = new StackPanel();
         rail.Children.Add(RailLabel("BROWSE"));
         rail.Children.Add(RailItem("all", "All tweaks", "IcoTweaks", "scope", withBar: false));
-        rail.Children.Add(RailItem("new", "New in 2.0", "IcoSparkle", "scope", withBar: false));
+        rail.Children.Add(RailItem("new", "New in VYTRIX 2", "IcoSparkle", "scope", withBar: false));
         rail.Children.Add(RailLabel("BY PART OF YOUR PC"));
         foreach (var c in Components.All) rail.Children.Add(RailItem(c.Id.ToString(), c.Label, c.Icon, "scope", withBar: true, tip: c.Blurb));
         rail.Children.Add(RailLabel("STATE"));

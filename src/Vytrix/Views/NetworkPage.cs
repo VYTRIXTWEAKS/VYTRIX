@@ -34,6 +34,18 @@ public sealed class NetworkPage : PageBase
 
         Body.Children.Add(Kit.Section("DNS"));
         Body.Children.Add(Kit.Card(_dns, "DNS servers", "DNS translates names like example.com into addresses. A different resolver can make lookups faster or add malware filtering. It does not change ping to a game server."));
+
+        // The network tweaks, as rows, so they're right next to the adapter they change.
+        Body.Children.Add(Kit.Section("Network tweaks"));
+        Body.Children.Add(new TextBlock
+        {
+            Text = "Real adapter and protocol settings that fix drops, slow downloads and lag spikes. Popular \"ping tweaks\" (Nagle, TCP ack frequency, network throttling) aren't here because they don't change anything on modern Windows.",
+            Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 0, 10),
+        });
+        var rows = new StackPanel();
+        var netTweaks = TweakCatalog.All.Where(t => t.Component == TweakComponent.Network).OrderBy(t => t.Risk).ThenBy(t => t.Name).ToList();
+        foreach (var t in netTweaks) rows.Children.Add(new TweakView(t, row: true) { ShowDivider = t != netTweaks[^1] });
+        Body.Children.Add(new Border { Style = Ui.Style("Card"), Padding = new Thickness(0, 4, 0, 4), Child = rows });
         BuildDiagnostics();
     }
 

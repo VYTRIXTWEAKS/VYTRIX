@@ -27,6 +27,23 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Network_tweaks_are_machine_wide_documented_and_not_placebo()
+    {
+        string[] ids = ["net.adapterpower", "net.eee", "net.intmod", "net.netbios", "net.preferipv4", "net.doh", "net.autotuning", "net.rss"];
+        foreach (var id in ids)
+        {
+            var t = TweakCatalog.ById(id);
+            Assert.NotNull(t);
+            Assert.True(t!.RequiresAdmin, $"{id} changes machine-wide settings");
+            Assert.Equal(TweakComponent.Network, t.Component);
+            Assert.True(TweakCatalog.IsNew(t));
+        }
+        // Adapter settings only ever touch the network adapter class or NetBT interface keys.
+        foreach (var o in TweakCatalog.All.Where(t => t.Id is "net.adapterpower" or "net.eee" or "net.intmod" or "net.netbios").SelectMany(t => t.Ops))
+            Assert.True(o.Path.Contains("{4d36e972-e325-11ce-bfc1-08002be10318}", StringComparison.OrdinalIgnoreCase) || o.Path.Contains(@"NetBT\Parameters\Interfaces\Tcpip_"), o.Path);
+    }
+
+    [Fact]
     public void Tweak_ids_are_unique() =>
         Assert.Equal(TweakCatalog.All.Count, TweakCatalog.All.Select(t => t.Id).Distinct().Count());
 
@@ -40,7 +57,8 @@ public class CatalogTests
             Assert.True(t.ExpectedEffect.Length > 15, $"{t.Id} expected effect");
             Assert.True(t.Explanation.Length > 40, $"{t.Id} explanation");
             Assert.False(string.IsNullOrWhiteSpace(t.Compatibility), $"{t.Id} compatibility");
-            Assert.True(t.Ops.Count > 0 || (t.CustomApply is not null && t.CustomRevert is not null && t.CustomState is not null), $"{t.Id} must be reversible");
+            // Adapter tweaks have no changes on a PC without that hardware; they must then report themselves unsupported.
+            Assert.True(t.Ops.Count > 0 || (t.CustomApply is not null && t.CustomRevert is not null && t.CustomState is not null) || t.UnsupportedReason is not null, $"{t.Id} must be reversible");
         }
     }
 

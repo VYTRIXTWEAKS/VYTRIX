@@ -482,7 +482,7 @@ public static partial class TweakCatalog
         return (true, message);
     });
 
-    private static List<Tweak> Build() => [.. BuildCore(), .. BuildMore()];
+    private static List<Tweak> Build() => [.. BuildCore(), .. BuildMore(), .. BuildNetwork()];
 
     private static List<Tweak> BuildCore() =>
     [

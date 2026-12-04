@@ -68,7 +68,7 @@ public sealed class TweakView : Border
             Margin = new Thickness(0, 0, 10, row ? 2 : 4), VerticalAlignment = VerticalAlignment.Center,
         });
         void Badge(Border b) { b.Margin = new Thickness(0, 0, 6, row ? 2 : 4); title.Children.Add(b); }
-        if (TweakCatalog.IsNew(t)) { var n = Ui.Badge("New", "AccentHoverBrush", "AccentSoftBrush"); n.ToolTip = "Added in VYTRIX 2.0"; Badge(n); }
+        if (TweakCatalog.IsNew(t)) { var n = Ui.Badge("New", "AccentHoverBrush", "AccentSoftBrush"); n.ToolTip = "Added in VYTRIX 2"; Badge(n); }
         if (!row || t.Risk != Risk.Low) Badge(Kit.RiskBadge(t.Risk));
         _stateBadge.Margin = new Thickness(0, 0, 6, row ? 2 : 4); title.Children.Add(_stateBadge);
         if (t.RequiresAdmin) { var a = Ui.Badge("Admin", "TextDimBrush", "Surface3Brush"); a.ToolTip = "Changes a machine-wide setting; requires administrator mode."; Badge(a); }

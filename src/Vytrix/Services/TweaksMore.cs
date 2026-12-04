@@ -28,6 +28,7 @@ public static partial class TweakCatalog
             or "win.syncads" or "win.welcome" or "win.finishsetup" or "win.accountnotif" or "win.verbosestatus" or "win.autoendtasks"
             or "win.badges" or "win.flashing" or "win.clipboard" or "win.copydetails" or "win.startpins" or "win.suggestednotif"
             or "startup.edgeboost" or "win.taskbarcombine" or "win.navexpand" or "win.separateprocess" or "win.restorefolders" => TweakComponent.System,
+        _ when id.StartsWith("net.", StringComparison.Ordinal) => TweakComponent.Network,
         _ => null,
     };
 
@@ -528,8 +529,8 @@ public static partial class TweakCatalog
 
 public static partial class TweakCatalog
 {
-    private static readonly Lazy<HashSet<string>> NewIds = new(() => BuildMore().Select(t => t.Id).ToHashSet());
+    private static readonly Lazy<HashSet<string>> NewIds = new(() => BuildMore().Concat(BuildNetwork()).Select(t => t.Id).ToHashSet());
 
-    /// <summary>True for tweaks added in VYTRIX 2.0 (shown with a "New" badge).</summary>
+    /// <summary>True for tweaks added in VYTRIX 2 (shown with a "New" badge and under "New in VYTRIX 2").</summary>
     public static bool IsNew(Tweak t) => NewIds.Value.Contains(t.Id);
 }

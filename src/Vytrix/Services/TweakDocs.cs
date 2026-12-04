@@ -12,7 +12,7 @@ public static class TweakDocs
         sb.AppendLine();
         sb.AppendLine($"The Tweak Library has {TweakCatalog.All.Count} tweaks, organised by the part of your PC they act on. Every tweak is a documented Windows setting: a Settings app toggle, a Group Policy, a documented registry value or a power-plan setting. Each entry lists the exact change, its real effect and its risk. All of them can be reversed: turning a tweak off restores the value recorded before VYTRIX changed it.");
         sb.AppendLine();
-        sb.AppendLine("This file is generated from the app's catalogue (`VYTRIX.exe --dump-tweak-docs docs\\OPTIMIZATIONS.md`). Tweaks marked *(new in 2.0)* were added in version 2.0.");
+        sb.AppendLine("This file is generated from the app's catalogue (`VYTRIX.exe --dump-tweak-docs docs\\OPTIMIZATIONS.md`). Tweaks marked *(new in 2.x)* were added in version 2.0.");
         sb.AppendLine();
         sb.AppendLine("**Risk levels:**");
         sb.AppendLine("- **Low:** a user preference; no effect on stability.");
@@ -35,7 +35,7 @@ public static class TweakDocs
             sb.AppendLine("|---|---|---|---|");
             foreach (var t in tweaks)
             {
-                var name = Cell(t.Name) + (TweakCatalog.IsNew(t) ? " *(new in 2.0)*" : "");
+                var name = Cell(t.Name) + (TweakCatalog.IsNew(t) ? " *(new in 2.x)*" : "");
                 var notes = new List<string>();
                 if (t.RequiresAdmin) notes.Add("admin");
                 if (t.AppliesAfter is not null) notes.Add(t.AppliesAfter.ToLowerInvariant());
