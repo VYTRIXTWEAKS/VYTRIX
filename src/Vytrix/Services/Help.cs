@@ -90,6 +90,13 @@ public static class HelpContent
                 ("Not supported", "Your PC or Windows version can't use it. The tooltip says why.")),
             new HelpPara("Higher-risk tweaks ask you to confirm first. Turning off an **Already on** tweak really turns it off; if it's controlled somewhere VYTRIX deliberately doesn't change, such as a policy, VYTRIX tells you where.")),
 
+        new("firmware", "BIOS & Firmware", "IcoBolt",
+            "See how your BIOS is set up and what's worth changing.",
+            "firmware", "Open BIOS & Firmware", "bios uefi firmware xmp expo docp memory ram speed dual channel resizable bar rebar smart access memory secure boot virtualization svm csm restart",
+            new HelpPara("The **BIOS & Firmware** page reads your motherboard, BIOS version, boot mode, Secure Boot, CPU virtualization, Resizable BAR and every memory module, and compares your RAM's running speed with the speed in its part number."),
+            new HelpPara("Anything worth changing appears as a card with the reason and the exact menu path for your board's maker (ASUS, MSI, Gigabyte or ASRock). **Restart to BIOS setup** restarts straight into the BIOS; Windows asks for administrator permission."),
+            new HelpPara("VYTRIX never changes BIOS settings itself. They're only safe to change inside the BIOS setup, so take a photo of the steps before you restart.")),
+
         new("assistant", "The AI Assistant", "IcoSparkle",
             "Free AI that runs on your PC; it suggests, you decide.",
             "assistant", "Open Assistant", "ai assistant free local ollama offline model gemini google claude chat anthropic api key share privacy",

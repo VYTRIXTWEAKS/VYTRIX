@@ -40,6 +40,7 @@ public partial class MainWindow : Window
             new("startup", "Startup", "IcoStartup", () => new StartupPage(), "startup apps boot"),
             new("restore", "Restore Center", "IcoRestore", () => new RestorePage(), "rollback undo restore point backup log journal"),
             new("hardware", "Hardware", "IcoHardware", () => new HardwarePage(), "cpu gpu motherboard bios ram disk specs"),
+            new("firmware", "BIOS & Firmware", "IcoBolt", () => new FirmwarePage(), "bios uefi firmware xmp expo docp ram speed dual channel resizable bar rebar sam secure boot virtualization svm vt-x csm restart to bios"),
             new("apps", "Installed Apps", "IcoApps", () => new AppsPage(), "uninstall programs software"),
             new("services", "Services", "IcoServices", () => new ServicesPage(), "windows services startup type"),
             new("benchmark", "Benchmark", "IcoBenchmark", () => new BenchmarkPage(), "winsat score disk memory cpu speed test"),

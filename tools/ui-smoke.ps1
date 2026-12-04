@@ -107,7 +107,7 @@ if ($clean) {
 }
 
 # 3. Navigation through every sidebar item
-foreach ($n in 'Overview','Assistant','Optimization','Gaming','Network','Memory','Storage','Tweaks','Startup','Restore Center','Hardware','Installed Apps','Services','Benchmark','Settings','Account','Help') {
+foreach ($n in 'Overview','Assistant','Optimization','Gaming','Network','Memory','Storage','Tweaks','Startup','Restore Center','Hardware','BIOS & Firmware','Installed Apps','Services','Benchmark','Settings','Account','Help') {
     $item = FindByName (Win) $n
     if ($item) { $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 900 }
     $title = FindByName (Win) $(if ($n -eq 'Tweaks') { 'Tweak Library' } else { $n })

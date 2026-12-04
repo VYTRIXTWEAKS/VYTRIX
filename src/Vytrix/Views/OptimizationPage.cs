@@ -267,12 +267,21 @@ public sealed class OptimizationPage : PageBase
             return list;
         });
 
+        // Hardware-aware findings first: memory profile and channels, Resizable BAR, refresh rate,
+        // monitor cable, network link, Windows on a hard drive, page file and driver age.
+        List<Suggestion> smart;
+        try { smart = await Advisor.AnalyzeAsync(); }
+        catch (Exception ex) { Log.Warn("advisor", $"Analysis failed: {ex.GetType().Name}"); smart = []; }
+
         _recs.Children.Clear();
-        if (recs.Count == 0)
+        if (recs.Count == 0 && smart.Count == 0)
         {
-            _recs.Children.Add(Kit.EmptyState("IcoCheck", "Nothing to recommend", "Your configuration already follows every recommendation VYTRIX checks for."));
+            _recs.Children.Add(Kit.EmptyState("IcoCheck", "Nothing to recommend", "Your PC already passes every check VYTRIX runs: memory speed and channels, Resizable BAR, display refresh rate, network link, drives, page file, drivers and Windows settings."));
             return;
         }
+        foreach (var s in smart) _recs.Children.Add(new SuggestionView(s) { Margin = new Thickness(0, 0, 0, 10) });
+        if (recs.Count == 0) return;
+        if (smart.Count > 0) _recs.Children.Add(new TextBlock { Text = "WINDOWS SETTINGS", Style = Ui.Style("Label"), Margin = new Thickness(2, 8, 0, 6) });
         foreach (var r in recs)
         {
             var g = new Grid { Margin = new Thickness(0, 6, 0, 6) };
