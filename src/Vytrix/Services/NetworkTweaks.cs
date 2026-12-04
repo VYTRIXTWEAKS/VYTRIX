@@ -58,7 +58,7 @@ internal static class NetAdapterKeys
     private static int ToInt(object? v) => v switch { int i => i, string s when int.TryParse(s, out var n) => n, _ => 0 };
 }
 
-/// <summary>Cached reads of `netsh int tcp show global`, so pages that re-check states don't spawn netsh each time.</summary>
+/// <summary>Cached reads of `netsh int tcp show global` (10 minutes), so the Overview's once-a-minute state refresh doesn't start netsh each time.</summary>
 internal static class TcpGlobals
 {
     private static (DateTime At, string Text)? _cache;
@@ -68,7 +68,8 @@ internal static class TcpGlobals
     {
         lock (Gate)
         {
-            if (!fresh && _cache is { } c && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(30)) return c.Text;
+            // TCP globals rarely change, and VYTRIX invalidates this itself after changing them.
+            if (!fresh && _cache is { } c && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) return c.Text;
             string text = "";
             try
             {

@@ -106,13 +106,22 @@ if ($clean) {
     if ($cancel) { Invoke $cancel; Start-Sleep -Milliseconds 500; Check 'Cancel closes dialog' ($null -eq (FindButtonContaining (Win) 'Delete permanently')) }
 }
 
-# 3. Navigation through every sidebar item
-foreach ($n in 'Overview','Assistant','Optimization','Gaming','Network','Memory','Storage','Tweaks','Startup','Restore Center','Hardware','BIOS & Firmware','Installed Apps','Services','Benchmark','Settings','Account','Help') {
-    $item = FindByName (Win) $n
+# 3. Navigation: every sidebar item, then the tabs of grouped pages (click name, expected page title)
+$navSteps = @(
+    @('Overview','Overview'), @('Assistant','Assistant'), @('Optimization','Optimization'), @('Tweaks','Tweak Library'),
+    @('Gaming','Gaming'), @('Network','Network'), @('Memory','Memory'), @('Storage','Storage'),
+    @('Hardware','Hardware'), @('BIOS & Firmware','BIOS & Firmware'), @('Benchmark','Benchmark'),
+    @('Apps & services','Installed Apps'), @('Startup','Startup'), @('Services','Services'),
+    @('Restore Center','Restore Center'), @('Settings','Settings'), @('Help','Help'))
+foreach ($s in $navSteps) {
+    $item = FindByName (Win) $s[0]
     if ($item) { $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 900 }
-    $title = FindByName (Win) $(if ($n -eq 'Tweaks') { 'Tweak Library' } else { $n })
-    Check "Navigate: $n" ($null -ne $title)
+    Check "Navigate: $($s[0])" ($null -ne (FindByName (Win) $s[1]))
 }
+Check 'Sidebar has 11 destinations' ((@('Overview','Assistant','Optimization','Tweaks','Gaming','Network','Memory','Storage','Hardware','Apps & services','Restore Center') | Where-Object { FindByName (Win) $_ }).Count -eq 11)
+$acct = FindButtonContaining (Win) 'Account'
+if ($acct) { Invoke $acct; Start-Sleep -Milliseconds 900 }
+Check 'Navigate: Account (title bar picture)' ($null -ne (FindByName (Win) 'Account'))
 
 # 3a. Assistant without a key shows setup (no network, nothing is sent)
 (FindByName (Win) 'Assistant').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Seconds 1

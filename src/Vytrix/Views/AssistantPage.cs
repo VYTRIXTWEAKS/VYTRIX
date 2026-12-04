@@ -609,7 +609,7 @@ public sealed class AssistantPage : PageBase
         bool on = a.Kind == "apply_tweak";
         if (t.RequiresAdmin && !Elevation.IsAdmin)
         {
-            Shell.Toast($"\"{t.Name}\" needs administrator mode. Use \"Relaunch as administrator\" in the sidebar.", ToastKind.Warning);
+            Shell.Toast($"\"{t.Name}\" needs administrator mode. Click \"Run as admin\" at the bottom of the sidebar.", ToastKind.Warning);
             return;
         }
         var body = new StackPanel();

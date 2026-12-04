@@ -202,7 +202,7 @@ public sealed class RestorePage : PageBase
         var pts = await Task.Run(RestorePoints.List);
         _points.Children.Clear();
         if (!Elevation.IsAdmin) _points.Children.Add(Kit.Notice("Listing and creating restore points requires administrator mode.", "info"));
-        if (pts.Count == 0) { _points.Children.Add(Kit.EmptyState("IcoShield", "No restore points found", Elevation.IsAdmin ? "System Protection may be off for your system drive. Turn it on in System Properties → System Protection." : "Relaunch as administrator to view restore points.")); return; }
+        if (pts.Count == 0) { _points.Children.Add(Kit.EmptyState("IcoShield", "No restore points found", Elevation.IsAdmin ? "System Protection may be off for your system drive. Turn it on in System Properties → System Protection." : "Click \"Run as admin\" at the bottom of the sidebar to view restore points.")); return; }
         foreach (var p in pts.Take(8)) _points.Children.Add(Kit.KeyValue(p.Created.ToString("g"), p.Description));
     }
 

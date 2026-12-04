@@ -409,29 +409,82 @@ public partial class MainWindow : Window
         SceneAnimationChanged?.Invoke(animate);
     }
 
+    // ───────────────────────── Sidebar
+    //
+    // The sidebar shows 11 destinations. Related pages share one item and show tabs at the top:
+    // Hardware (specs, BIOS & firmware, benchmark) and Apps & services (installed apps, startup, services).
+    // Settings and Help sit in the footer; Account is the picture in the title bar.
+
+    private sealed record NavGroup(string Key, string Label, string Icon, string[] Members);
+
+    private static readonly NavGroup[] Groups =
+    [
+        new("group.hardware", "Hardware", "IcoHardware", ["hardware", "firmware", "benchmark"]),
+        new("group.apps", "Apps & services", "IcoApps", ["apps", "startup", "services"]),
+    ];
+
+    private readonly Dictionary<string, string> _lastTab = [];
+    private bool _syncingNav;
+
+    private static NavGroup? GroupOf(string key) => Groups.FirstOrDefault(g => g.Members.Contains(key));
+
     private void BuildNav()
     {
-        void Group(string label)
+        void Label(string text) => NavPanel.Children.Add(new TextBlock { Text = text, Style = Ui.Style("Label"), Margin = new Thickness(14, 14, 0, 5) });
+        RadioButton Item(string key, string label, string icon, Action go)
         {
-            NavPanel.Children.Add(new TextBlock { Text = label, Style = Ui.Style("Label"), Margin = new Thickness(14, NavPanel.Children.Count == 0 ? 0 : 10, 0, 4) });
+            var rb = new RadioButton { Content = label, Tag = Ui.Icon(icon), Style = Ui.Style("NavItem"), GroupName = "nav" };
+            rb.Checked += (_, _) => { if (!_syncingNav) go(); };
+            _navButtons[key] = rb;
+            return rb;
         }
-        Group("MAIN");
-        foreach (var n in _nav)
+        RadioButton Page(string key) { var n = _nav.First(x => x.Key == key); return Item(key, n.Label, n.Icon, () => Navigate(key)); }
+        RadioButton GroupItem(NavGroup g) => Item(g.Key, g.Label, g.Icon, () => Navigate(_lastTab.GetValueOrDefault(g.Key, g.Members[0])));
+
+        foreach (var k in new[] { "overview", "assistant", "optimization", "tweaks" }) NavPanel.Children.Add(Page(k));
+        Label("PERFORMANCE");
+        foreach (var k in new[] { "gaming", "network", "memory", "storage" }) NavPanel.Children.Add(Page(k));
+        Label("SYSTEM");
+        NavPanel.Children.Add(GroupItem(Groups[0]));
+        NavPanel.Children.Add(GroupItem(Groups[1]));
+        NavPanel.Children.Add(Page("restore"));
+
+        // Footer: Settings and Help side by side.
+        var settings = Page("settings"); var help = Page("help");
+        settings.Margin = help.Margin = new Thickness(0);
+        Grid.SetColumn(help, 1);
+        FooterNav.Children.Add(settings);
+        FooterNav.Children.Add(help);
+    }
+
+    /// <summary>Tabs for the pages that share a sidebar item.</summary>
+    private FrameworkElement Tabs(NavGroup g, string current)
+    {
+        var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(32, 18, 32, 0) };
+        foreach (var m in g.Members)
         {
-            if (n.Key == "hardware") Group("SYSTEM");
-            if (n.Key == "settings") Group("APP");
-            var rb = new RadioButton { Content = n.Label, Tag = Ui.Icon(n.Icon), Style = Ui.Style("NavItem"), GroupName = "nav" };
-            rb.Checked += (_, _) => Navigate(n.Key);
-            _navButtons[n.Key] = rb;
-            NavPanel.Children.Add(rb);
+            var n = _nav.First(x => x.Key == m);
+            var tab = new RadioButton { Content = n.Label, Tag = Ui.Icon(n.Icon), Style = Ui.Style("TabItem"), GroupName = "tabs-" + g.Key, IsChecked = m == current };
+            var key = m;
+            tab.Checked += (_, _) => Navigate(key);
+            strip.Children.Add(tab);
         }
+        return strip;
     }
 
     public void Navigate(string key, Action<PageBase>? after = null)
     {
         var entry = _nav.FirstOrDefault(n => n.Key == key);
         if (entry is null) return;
-        if (_navButtons.TryGetValue(key, out var rb) && rb.IsChecked != true) { rb.IsChecked = true; }   // re-enters via Checked
+        var group = GroupOf(key);
+        if (group is not null) _lastTab[group.Key] = key;
+
+        // Highlight the sidebar item (the group's item for a tab), without re-entering navigation.
+        _syncingNav = true;
+        if (_navButtons.TryGetValue(group?.Key ?? key, out var rb)) rb.IsChecked = true;
+        else foreach (var b in _navButtons.Values) b.IsChecked = false;   // e.g. Account, opened from the title bar
+        _syncingNav = false;
+
         if (!_pages.TryGetValue(key, out var page))
         {
             try { page = entry.Factory(); _pages[key] = page; }
@@ -441,7 +494,17 @@ public partial class MainWindow : Window
         {
             _current?.OnHidden();
             _current = page;
-            PageHost.Content = page;
+            (page.Parent as Panel)?.Children.Remove(page);
+            if (group is null) PageHost.Content = page;
+            else
+            {
+                var host = new DockPanel();
+                var tabs = Tabs(group, key);
+                DockPanel.SetDock(tabs, Dock.Top);
+                host.Children.Add(tabs);
+                host.Children.Add(page);
+                PageHost.Content = host;
+            }
             try { page.Show(); }
             catch (Exception ex) { Log.Error("nav", $"Page {key} failed", ex); Toast($"{entry.Label} hit an error: {ex.Message}", ToastKind.Error); }
             Kit.FadeIn(page);
@@ -483,7 +546,7 @@ public partial class MainWindow : Window
         {
             AdminDot.Fill = Ui.Res("GoodBrush");
             AdminText.Text = "Administrator mode";
-            AdminHint.Text = "All modules available. Changes are journaled and reversible.";
+            AdminBox.ToolTip = "Administrator mode: all modules available. Changes are journaled and reversible.";
             ElevateButton.Visibility = Visibility.Collapsed;
         }
     }

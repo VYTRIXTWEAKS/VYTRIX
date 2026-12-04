@@ -360,7 +360,7 @@ public sealed class TweaksPage : PageBase
         if (!on) change = change.Where(t => t.AppliedByVytrix).ToList();   // only undo what VYTRIX did; settings you chose in Windows stay
         if (change.Count == 0)
         {
-            Shell.Toast(needAdmin.Count > 0 ? "Those tweaks need administrator mode. Use \"Relaunch as administrator\" in the sidebar." : on ? "All selected tweaks are already on." : "None of the selected tweaks were turned on by VYTRIX, so there's nothing to undo.", ToastKind.Info);
+            Shell.Toast(needAdmin.Count > 0 ? "Those tweaks need administrator mode. Click \"Run as admin\" at the bottom of the sidebar." : on ? "All selected tweaks are already on." : "None of the selected tweaks were turned on by VYTRIX, so there's nothing to undo.", ToastKind.Info);
             return;
         }
 

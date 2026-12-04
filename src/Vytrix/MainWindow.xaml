@@ -28,16 +28,25 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border DockPanel.Dock="Bottom" Margin="14,8,14,16" Padding="12,10" CornerRadius="9" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
+                <!-- Footer: Settings and Help, then a one-line administrator status -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,14">
+                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,0,2,8"/>
+                    <Grid x:Name="FooterNav">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                    <Border x:Name="AdminBox" Margin="0,8,0,0" Padding="10,6,5,6" CornerRadius="8" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            ToolTip="Standard mode: machine-wide changes need administrator rights.">
+                        <DockPanel>
+                            <Button x:Name="ElevateButton" DockPanel.Dock="Right" Content="Run as admin" FontSize="11" Padding="7,3" Margin="6,0,0,0" Click="Elevate_Click"
+                                    ToolTip="Relaunch VYTRIX as administrator so it can change machine-wide settings"/>
                             <Ellipse x:Name="AdminDot" Width="7" Height="7" Fill="{StaticResource WarnBrush}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="AdminText" Text="Standard mode" FontSize="12" Margin="8,0,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="AdminHint" Text="Machine-wide changes need administrator rights." Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,8"/>
-                        <Button x:Name="ElevateButton" Content="Relaunch as administrator" FontSize="12" Padding="10,6" Click="Elevate_Click"/>
-                    </StackPanel>
-                </Border>
+                            <TextBlock x:Name="AdminText" Text="Standard mode" FontSize="11.5" Margin="7,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NavPanel" Margin="12,0,12,0"/>

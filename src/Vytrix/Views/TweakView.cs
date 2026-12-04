@@ -196,7 +196,7 @@ public sealed class TweakView : Border
         var win = (MainWindow)Application.Current.MainWindow;
         if (Tweak.RequiresAdmin && !Elevation.IsAdmin)
         {
-            win.Toast($"\"{Tweak.Name}\" needs administrator mode. Use \"Relaunch as administrator\" in the sidebar.", ToastKind.Warning);
+            win.Toast($"\"{Tweak.Name}\" needs administrator mode. Click \"Run as admin\" at the bottom of the sidebar.", ToastKind.Warning);
             Sync();
             return;
         }
