@@ -112,7 +112,8 @@ $navSteps = @(
     @('Gaming','Gaming'), @('Network','Network'), @('Memory','Memory'), @('Storage','Storage'),
     @('Hardware','Hardware'), @('BIOS & Firmware','BIOS & Firmware'), @('Benchmark','Benchmark'),
     @('Apps & services','Installed Apps'), @('Startup','Startup'), @('Services','Services'),
-    @('Restore Center','Restore Center'), @('Settings','Settings'), @('Help','Help'))
+    @('Tweaks','Tweak Library'), @('Proof Lab','Proof Lab'), @('Restore Center','Restore Center'), @('Time Machine','Time Machine'), @('Drift Guard','Drift Guard'),
+    @('Settings','Settings'), @('Help','Help'))
 foreach ($s in $navSteps) {
     $item = FindByName (Win) $s[0]
     if ($item) { $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 900 }

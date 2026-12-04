@@ -316,6 +316,10 @@ public sealed class AppSettings
     public bool AutoSync { get; set; } = true;
     /// <summary>The release whose "What's new" window has been shown (e.g. "2.0").</summary>
     public string WhatsNewSeen { get; set; } = "";
+    /// <summary>Re-check applied settings every 15 minutes and say when something changed them back.</summary>
+    public bool DriftGuard { get; set; } = true;
+    /// <summary>Save a daily snapshot of drivers, updates, apps, services, startup and settings (Time Machine).</summary>
+    public bool TimeMachine { get; set; } = true;
     /// <summary>The account, time and contents of the last sync, so only real changes are uploaded.</summary>
     public string LastSyncedUser { get; set; } = "";
     public DateTime? LastSyncedAt { get; set; }

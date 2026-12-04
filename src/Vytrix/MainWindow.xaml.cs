@@ -39,6 +39,9 @@ public partial class MainWindow : Window
             new("tweaks", "Tweaks", "IcoTweaks", () => new TweaksPage(), "tweak library privacy visual effects registry"),
             new("startup", "Startup", "IcoStartup", () => new StartupPage(), "startup apps boot"),
             new("restore", "Restore Center", "IcoRestore", () => new RestorePage(), "rollback undo restore point backup log journal"),
+            new("timemachine", "Time Machine", "IcoClock", () => new TimeMachinePage(), "time machine what changed snapshot compare drivers updates since last week slower history"),
+            new("drift", "Drift Guard", "IcoShield", () => new DriftGuardPage(), "drift guard changed back reverted settings windows update reset watch"),
+            new("prooflab", "Proof Lab", "IcoBenchmark", () => new ProofLabPage(), "proof lab test tweak fps frame time 1% lows benchmark a/b does it help"),
             new("hardware", "Hardware", "IcoHardware", () => new HardwarePage(), "cpu gpu motherboard bios ram disk specs"),
             new("firmware", "BIOS & Firmware", "IcoBolt", () => new FirmwarePage(), "bios uefi firmware xmp expo docp ram speed dual channel resizable bar rebar sam secure boot virtualization svm vt-x csm restart to bios"),
             new("apps", "Installed Apps", "IcoApps", () => new AppsPage(), "uninstall programs software"),
@@ -77,6 +80,20 @@ public partial class MainWindow : Window
             // Automatic sync: offer a newer setup from another PC, then save this PC's changes as they happen.
             await ShowWhatsNewAsync();
             await StartAutoSyncAsync();
+            // Drift Guard re-checks applied settings every 15 minutes; Time Machine saves the day's snapshot a minute after start.
+            void OnDrift(IReadOnlyList<Drift> fresh)
+            {
+                if (fresh.Count > 0)
+                    Toast(fresh.Count == 1
+                        ? $"\"{fresh[0].Title}\" was changed back by something else. Restore Center → Drift Guard shows what happened."
+                        : $"{fresh.Count} settings VYTRIX applied were changed back. Restore Center → Drift Guard shows what happened.", ToastKind.Warning);
+            }
+            DriftGuard.Checked += OnDrift;
+            Closed += (_, _) => DriftGuard.Checked -= OnDrift;
+            DriftGuard.Start(Dispatcher);
+            var daily = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            daily.Tick += async (_, _) => { daily.Stop(); try { await TimeMachine.EnsureDailyAsync(); } catch (Exception ex) { Log.Warn("timemachine", ex.Message); } };
+            daily.Start();
             // Automatic updates: check now, then every 6 hours while VYTRIX is open.
             if (Settings.Current.CheckUpdatesOnStart)
             {
@@ -421,6 +438,8 @@ public partial class MainWindow : Window
     [
         new("group.hardware", "Hardware", "IcoHardware", ["hardware", "firmware", "benchmark"]),
         new("group.apps", "Apps & services", "IcoApps", ["apps", "startup", "services"]),
+        new("group.tweaks", "Tweaks", "IcoTweaks", ["tweaks", "prooflab"]),
+        new("group.restore", "Restore Center", "IcoRestore", ["restore", "timemachine", "drift"]),
     ];
 
     private readonly Dictionary<string, string> _lastTab = [];
@@ -441,13 +460,14 @@ public partial class MainWindow : Window
         RadioButton Page(string key) { var n = _nav.First(x => x.Key == key); return Item(key, n.Label, n.Icon, () => Navigate(key)); }
         RadioButton GroupItem(NavGroup g) => Item(g.Key, g.Label, g.Icon, () => Navigate(_lastTab.GetValueOrDefault(g.Key, g.Members[0])));
 
-        foreach (var k in new[] { "overview", "assistant", "optimization", "tweaks" }) NavPanel.Children.Add(Page(k));
+        foreach (var k in new[] { "overview", "assistant", "optimization" }) NavPanel.Children.Add(Page(k));
+        NavPanel.Children.Add(GroupItem(Groups[2]));
         Label("PERFORMANCE");
         foreach (var k in new[] { "gaming", "network", "memory", "storage" }) NavPanel.Children.Add(Page(k));
         Label("SYSTEM");
         NavPanel.Children.Add(GroupItem(Groups[0]));
         NavPanel.Children.Add(GroupItem(Groups[1]));
-        NavPanel.Children.Add(Page("restore"));
+        NavPanel.Children.Add(GroupItem(Groups[3]));
 
         // Footer: Settings and Help side by side.
         var settings = Page("settings"); var help = Page("help");

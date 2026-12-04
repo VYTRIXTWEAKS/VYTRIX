@@ -88,6 +88,22 @@ public static class HelpContent
                 ("Not supported", "Your PC or Windows version can't use it. The tooltip says why.")),
             new HelpPara("Higher-risk tweaks ask you to confirm first. Turning off an **Already on** tweak really turns it off; if it's controlled somewhere VYTRIX deliberately doesn't change, such as a policy, VYTRIX tells you where.")),
 
+        new("prooflab", "Proof Lab: does a tweak really help?", "IcoBenchmark",
+            "Measure a game with a tweak off and on, and get a verdict backed by statistics.",
+            "prooflab", "Open Proof Lab", "proof lab test fps frame time 1% lows a/b benchmark does it help statistics",
+            new HelpSteps(
+                "Click **Run as admin** at the bottom of the sidebar (frame tracing needs it), then open **Tweaks → Proof Lab**.",
+                "Start your game and go somewhere repeatable: a built-in benchmark is best. Click **Find my game**.",
+                "Pick a tweak and a test length, click **Start the test**, and go back to the game. Keep doing the same thing; a short sound marks each switch.",
+                "Read the verdict: **Helps**, **Makes it worse** or **No measurable difference**, with average FPS and 1% lows."),
+            new HelpPara("VYTRIX alternates the tweak off and on, ignores the first 3 seconds after each switch, and only calls a result when the whole 95% range of the change is beyond ±1%. DirectX 9–12 games only; Vulkan and OpenGL games can't be measured. It only observes the game, so it's safe with anti-cheat.")),
+
+        new("timemachine", "Time Machine and Drift Guard", "IcoClock",
+            "See what changed since your PC felt fast, and catch settings that get changed back.",
+            "timemachine", "Open Time Machine", "time machine snapshot what changed compare drivers updates drift guard changed back reverted",
+            new HelpPara("**Time Machine** (Restore Center → Time Machine) saves your drivers, Windows updates, installed apps, services, startup apps, settings and power plan once a day, kept for 60 days on this PC only. Pick a day it felt fast and click **Show changes**. VYTRIX can undo settings, startup apps, services and the power plan itself; for drivers and Windows updates it opens Device Manager or Update history."),
+            new HelpPara("**Drift Guard** (Restore Center → Drift Guard) re-checks every setting VYTRIX turned on every 15 minutes. If something changes one back, you get a notice, and the page shows when it was last right and which Windows updates or driver installs happened around then. **Put it back** or **Keep the change** — nothing is changed without your click.")),
+
         new("firmware", "BIOS & Firmware", "IcoBolt",
             "See how your BIOS is set up and what's worth changing.",
             "firmware", "Open BIOS & Firmware", "bios uefi firmware xmp expo docp memory ram speed dual channel resizable bar rebar smart access memory secure boot virtualization svm csm restart",
