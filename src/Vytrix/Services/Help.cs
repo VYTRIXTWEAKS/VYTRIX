@@ -78,8 +78,10 @@ public static class HelpContent
 
         new("tweaks", "Tweaks and their badges", "IcoTweaks",
             "Flip a switch on to apply a setting; flip it off to restore your previous value.",
-            "tweaks", "Open Tweaks", "tweak badge already on applied by vytrix not applied partially not supported risk details switch",
-            new HelpPara("Each tweak card shows what it changes and the **Effect** you'll notice. **Show details** adds the full explanation, risk, compatibility, when it takes effect, and the exact settings it changes."),
+            "tweaks", "Open Tweaks", "tweak badge already on applied by vytrix not applied partially not supported risk details switch select many batch new rail filter",
+            new HelpPara("The rail on the left picks a part of your PC (with a bar showing how many of its tweaks are on), **New in 2.0**, or a state such as **On** or **Off**. Search narrows it further."),
+            new HelpPara("Each row shows what a tweak does. **Show details** adds the **Effect** you'll notice, the full explanation, risk, compatibility, when it takes effect, and the exact settings it changes. Low-risk tweaks don't show a risk badge; Moderate and Advanced ones always do."),
+            new HelpPara("To change several at once, click **Select**, tick the tweaks, then **Turn on** or **Turn off**. You review the whole list first. Turning off only undoes what VYTRIX turned on."),
             new HelpTable("Badge", "Meaning",
                 ("Applied by VYTRIX", "VYTRIX turned it on. Turning it off restores your previous value."),
                 ("Already on", "It was on before VYTRIX, through Windows Settings, a default or a policy. Hover the badge to see where."),

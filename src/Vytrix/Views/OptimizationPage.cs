@@ -113,14 +113,18 @@ public sealed class OptimizationPage : PageBase
         foreach (var p in Profiles.All.Append(Profiles.Custom))
         {
             bool active = Settings.Current.ActiveProfile == p.Id;
-            var sp = new StackPanel();
-            var head = new Grid();
-            head.Children.Add(new TextBlock { Text = p.Name, Style = Ui.Style("H2") });
-            if (active) { var b = Ui.Badge("Active", "AccentHoverBrush", "AccentSoftBrush"); b.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(b); }
+            var sp = new DockPanel { LastChildFill = true };
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var ico = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(10), Background = Ui.Res("AccentSoftBrush"), Child = Ui.IconPath(ProfileIcon(p.Id), 18, "AccentHoverBrush") };
+            DockPanel.SetDock(ico, Dock.Left);
+            head.Children.Add(ico);
+            if (active) { var b = Ui.Badge("Active", "AccentHoverBrush", "AccentSoftBrush"); DockPanel.SetDock(b, Dock.Right); b.VerticalAlignment = VerticalAlignment.Top; head.Children.Add(b); }
+            var names = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            names.Children.Add(new TextBlock { Text = p.Name, Style = Ui.Style("H2") });
+            names.Children.Add(new TextBlock { Text = p.Tagline, Foreground = Ui.Res("AccentHoverBrush"), FontSize = 12, Margin = new Thickness(0, 1, 0, 0) });
+            head.Children.Add(names);
+            DockPanel.SetDock(head, Dock.Top);
             sp.Children.Add(head);
-            sp.Children.Add(new TextBlock { Text = p.Tagline, Foreground = Ui.Res("AccentHoverBrush"), FontSize = 12, Margin = new Thickness(0, 2, 0, 8) });
-            sp.Children.Add(new TextBlock { Text = p.Description, Style = Ui.Style("Dim"), FontSize = 12.5, MinHeight = 72 });
-            sp.Children.Add(new TextBlock { Text = $"{p.TweakIds.Count} settings · power plan: {PlanLabel(p.PowerPlan)}", Style = Ui.Style("Muted"), Margin = new Thickness(0, 10, 0, 12) });
             var review = new Button { Content = "Review & apply", Style = Ui.Style(active ? "Ghost" : "Primary") };
             review.IsEnabled = p.TweakIds.Count > 0 || p.PowerPlan != "keep";
             review.Click += async (_, _) => await ReviewAndApply(p, review);
@@ -137,12 +141,24 @@ public sealed class OptimizationPage : PageBase
                 };
                 row.Children.Add(undo);
             }
+            // Meta line and buttons sit at the bottom, so every card in a row lines up.
+            DockPanel.SetDock(row, Dock.Bottom);
             sp.Children.Add(row);
+            var meta = new TextBlock { Text = $"{p.TweakIds.Count} settings · power plan: {PlanLabel(p.PowerPlan)}", Style = Ui.Style("Muted"), Margin = new Thickness(0, 12, 0, 12) };
+            DockPanel.SetDock(meta, Dock.Bottom);
+            sp.Children.Add(meta);
+            sp.Children.Add(new TextBlock { Text = p.Description, Style = Ui.Style("Dim"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
             var card = new Border { Style = Ui.Style("Card"), Child = sp };
             if (active) card.BorderBrush = Ui.Res("AccentBrush");
             _profiles.Children.Add(card);
         }
     }
+
+    private static string ProfileIcon(string id) => id switch
+    {
+        "balanced" => "IcoOverview", "gaming" => "IcoGaming", "competitive" => "IcoBolt", "creator" => "IcoDisplay",
+        "privacy" => "IcoShield", "declutter" => "IcoSparkle", _ => "IcoProfile",
+    };
 
     private static string PlanLabel(string p) => p switch { "performance" => "High performance", "balanced" => "Balanced", _ => "unchanged" };
 

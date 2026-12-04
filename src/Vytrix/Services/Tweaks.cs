@@ -353,7 +353,7 @@ public static class TweakEngine
 /// (Settings app toggle, Group Policy, or documented registry value) with a
 /// real, observable effect. No placebo "latency" or "RAM" tweaks.
 /// </summary>
-public static class TweakCatalog
+public static partial class TweakCatalog
 {
     private const string Explorer = @"Software\Microsoft\Windows\CurrentVersion\Explorer";
     private const string ExplorerAdv = Explorer + @"\Advanced";
@@ -387,8 +387,8 @@ public static class TweakCatalog
         ["privacy.inking"] = TweakComponent.Privacy, ["privacy.feedback"] = TweakComponent.Privacy, ["privacy.cloudsearch"] = TweakComponent.Privacy, ["privacy.searchhistory"] = TweakComponent.Privacy,
     };
 
-    public static TweakComponent ComponentOf(string id) => ComponentMap.TryGetValue(id, out var c) ? c : TweakComponent.System;
-    public static bool HasComponent(string id) => ComponentMap.ContainsKey(id);
+    public static TweakComponent ComponentOf(string id) => ComponentMap.TryGetValue(id, out var c) ? c : MoreComponentOf(id) ?? TweakComponent.System;
+    public static bool HasComponent(string id) => ComponentMap.ContainsKey(id) || MoreComponentOf(id) is not null;
 
     // Processor power management GUIDs (documented: powercfg /aliases).
     private const string SubProcessor = "54533251-82be-4824-96c1-47b60b740d00";
@@ -482,7 +482,9 @@ public static class TweakCatalog
         return (true, message);
     });
 
-    private static List<Tweak> Build() =>
+    private static List<Tweak> Build() => [.. BuildCore(), .. BuildMore()];
+
+    private static List<Tweak> BuildCore() =>
     [
         // ───────────────────────────── Gaming
         new()

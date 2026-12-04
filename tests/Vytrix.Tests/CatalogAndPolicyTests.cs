@@ -9,6 +9,24 @@ namespace Vytrix.Tests;
 public class CatalogTests
 {
     [Fact]
+    public void Generated_reference_lists_every_tweak_and_profile()
+    {
+        var md = TweakDocs.Markdown();
+        Assert.Contains($"has {TweakCatalog.All.Count} tweaks", md);
+        foreach (var t in TweakCatalog.All) Assert.Contains(t.Name.Replace("|", @"\|"), md);
+        foreach (var p in Profiles.All) Assert.Contains($"**{p.Name}**", md);
+    }
+
+    [Fact]
+    public void Version_2_adds_a_large_batch_of_tweaks()
+    {
+        var added = TweakCatalog.All.Where(TweakCatalog.IsNew).ToList();
+        Assert.True(added.Count >= 50, $"only {added.Count} new tweaks");
+        Assert.True(TweakCatalog.All.Count >= 100);
+        Assert.All(added, t => Assert.True(TweakCatalog.HasComponent(t.Id)));
+    }
+
+    [Fact]
     public void Tweak_ids_are_unique() =>
         Assert.Equal(TweakCatalog.All.Count, TweakCatalog.All.Select(t => t.Id).Distinct().Count());
 
@@ -100,7 +118,7 @@ public class CatalogTests
     [Fact]
     public void Profiles_reference_existing_tweaks_and_explain_themselves()
     {
-        Assert.Equal(["balanced", "gaming", "competitive", "creator"], Profiles.All.Select(p => p.Id));
+        Assert.Equal(["balanced", "gaming", "competitive", "creator", "privacy", "declutter"], Profiles.All.Select(p => p.Id));
         foreach (var p in Profiles.All)
         {
             Assert.All(p.TweakIds, id => Assert.NotNull(TweakCatalog.ById(id)));

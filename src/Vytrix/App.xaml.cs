@@ -31,6 +31,14 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        // Developer aid: "--dump-tweak-docs docs\OPTIMIZATIONS.md" regenerates the tweak reference from the catalogue and exits.
+        int dd = Array.IndexOf(e.Args, "--dump-tweak-docs");
+        if (dd >= 0 && dd + 1 < e.Args.Length)
+        {
+            File.WriteAllText(e.Args[dd + 1], TweakDocs.Markdown(), new System.Text.UTF8Encoding(false));
+            Shutdown();
+            return;
+        }
         // Developer aid: "--render-tree out.png" / "--render-christmas out.png" render a theme's scene to an image and exit.
         int rt = Array.IndexOf(e.Args, "--render-tree");
         int rc = Array.IndexOf(e.Args, "--render-christmas");

@@ -314,6 +314,8 @@ public sealed class AppSettings
     public bool NewYearThemeAutomatic { get; set; }
     /// <summary>Save this PC's setup to the account when it changes, and offer newer setups from other PCs.</summary>
     public bool AutoSync { get; set; } = true;
+    /// <summary>The release whose "What's new" window has been shown (e.g. "2.0").</summary>
+    public string WhatsNewSeen { get; set; } = "";
     /// <summary>The account, time and contents of the last sync, so only real changes are uploaded.</summary>
     public string LastSyncedUser { get; set; } = "";
     public DateTime? LastSyncedAt { get; set; }

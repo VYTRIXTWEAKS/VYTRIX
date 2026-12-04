@@ -73,6 +73,7 @@ public sealed class OverviewPage : PageBase
         })));
 
         Body.Children.Add(BuildHero());
+        Body.Children.Add(BuildQuickActions());
         ThemeManager.Changed += () => { ApplyHeroTheme(); UpdateHeroAnimation(); };
         MainWindow.SceneAnimationChanged += _ => UpdateHeroAnimation();
         IsVisibleChanged += (_, _) => UpdateHeroAnimation();
@@ -353,8 +354,69 @@ public sealed class OverviewPage : PageBase
         return b;
     }
 
+    // ───────────────────────── Quick actions
+
+    private readonly TextBlock _qaTweaks = QuickDetail(), _qaProfile = QuickDetail(), _qaRestore = QuickDetail();
+
+    private static TextBlock QuickDetail() => new() { Style = Ui.Style("Muted"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+
+    /// <summary>Shortcuts to the main tools, each with a live one-line status.</summary>
+    private FrameworkElement BuildQuickActions()
+    {
+        var grid = Kit.Grid(215, 4);
+        grid.Margin = new Thickness(0, 14, 0, 14);
+        grid.Children.Add(QuickCard("IcoTweaks", "Tweak Library", _qaTweaks, "tweaks"));
+        grid.Children.Add(QuickCard("IcoOptimize", "Profiles", _qaProfile, "optimization"));
+        var clean = QuickDetail(); clean.Text = "Free up space safely";
+        grid.Children.Add(QuickCard("IcoStorage", "Clean up storage", clean, "storage"));
+        grid.Children.Add(QuickCard("IcoRestore", "Restore Center", _qaRestore, "restore"));
+        return grid;
+    }
+
+    private Border QuickCard(string icon, string title, TextBlock detail, string page)
+    {
+        var row = new DockPanel();
+        var ico = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(10), Background = Ui.Res("AccentSoftBrush"), Child = Ui.IconPath(icon, 17, "AccentHoverBrush") };
+        DockPanel.SetDock(ico, Dock.Left);
+        row.Children.Add(ico);
+        var chevron = new TextBlock { Text = "›", FontSize = 20, Foreground = Ui.Res("TextMutedBrush"), VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(chevron, Dock.Right);
+        row.Children.Add(chevron);
+        var text = new StackPanel { Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 13.5 });
+        text.Children.Add(detail);
+        row.Children.Add(text);
+        var card = new Border { Style = Ui.Style("Card"), Padding = new Thickness(14, 12, 12, 12), Child = row, Cursor = System.Windows.Input.Cursors.Hand };
+        System.Windows.Automation.AutomationProperties.SetName(card, title);
+        card.MouseLeftButtonUp += (_, _) => Shell.Navigate(page);
+        return card;
+    }
+
+    private async Task RefreshQuickActionsAsync()
+    {
+        var (on, supported) = await Task.Run(() =>
+        {
+            int o = 0, s = 0;
+            foreach (var t in TweakCatalog.All)
+            {
+                TweakState st;
+                try { st = t.GetState(); } catch { continue; }
+                if (st == TweakState.Unsupported) continue;
+                s++;
+                if (st == TweakState.Applied) o++;
+            }
+            return (o, s);
+        });
+        _qaTweaks.Text = $"{on} of {supported} tweaks on";
+        var active = Profiles.ById(Settings.Current.ActiveProfile);
+        _qaProfile.Text = active is null ? "Pick one in a click" : $"Active: {active.Name}";
+        int changes = Journal.All.Count(r => r.Reversible && !r.RolledBack);
+        _qaRestore.Text = changes == 0 ? "Nothing to undo" : $"{changes} change{(changes == 1 ? "" : "s")} you can undo";
+    }
+
     public override void OnShown()
     {
+        _ = RefreshQuickActionsAsync();
         Telemetry.Instance.Updated += Refresh;
         _slowTick = 0;
         Refresh();

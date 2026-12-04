@@ -74,6 +74,7 @@ public partial class MainWindow : Window
                 else { Log.Info("terms", "Terms declined; exiting."); Application.Current.Shutdown(); return; }
             }
             // Automatic sync: offer a newer setup from another PC, then save this PC's changes as they happen.
+            await ShowWhatsNewAsync();
             await StartAutoSyncAsync();
             // Automatic updates: check now, then every 6 hours while VYTRIX is open.
             if (Settings.Current.CheckUpdatesOnStart)
@@ -84,6 +85,33 @@ public partial class MainWindow : Window
                 timer.Start();
             }
         };
+    }
+
+    /// <summary>Shown once per major release: what changed, with a shortcut to the new tweaks.</summary>
+    private async Task ShowWhatsNewAsync()
+    {
+        const string release = "2.0";
+        if (Settings.Current.WhatsNewSeen == release) return;
+        Settings.Current.WhatsNewSeen = release;
+        Settings.Save();
+        int added = TweakCatalog.All.Count(TweakCatalog.IsNew);
+        var body = new StackPanel { MaxWidth = 470 };
+        body.Children.Add(new TextBlock { Text = $"VYTRIX now has {TweakCatalog.All.Count} documented tweaks and a redesigned library to find them.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        foreach (var (title, text) in new[]
+        {
+            ($"{added} new tweaks", "CPU core parking and energy preference, Auto HDR, GPU timeout, taskbar, Start, File Explorer, snap, input shortcuts, privacy and more. Each is a real Windows setting and turns off with one click."),
+            ("A new Tweak Library", "Browse by part of your PC with progress for each, see everything that's on at a glance, and expand any row for the full details."),
+            ("Turn many on at once", "Click Select, tick the tweaks you want, and review them together before anything changes."),
+            ("Two new profiles", "Privacy shares less with Microsoft and apps; Declutter removes tips, suggestions and promotions. Neither changes your power plan."),
+        })
+        {
+            var row = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+            row.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 13.5 });
+            row.Children.Add(new TextBlock { Text = text, Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+            body.Children.Add(row);
+        }
+        if (await ConfirmAsync("Welcome to VYTRIX 2.0", body, "Show me the new tweaks", cancelText: "Later"))
+            Navigate("tweaks", p => (p as TweaksPage)?.ShowNew());
     }
 
     public Task StartAutoSyncAsync() =>
