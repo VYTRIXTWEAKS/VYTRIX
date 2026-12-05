@@ -38,7 +38,7 @@ public sealed record ProStatus(string Status, DateTime? RenewsAt, DateTime? Ends
 
 /// <summary>
 /// VYTRIX Pro: the advanced tools (Proof Lab, Stutter Flight Recorder, Game Session Reports, Driver Latency
-/// Detective). All tweaks stay free. The server decides who has Pro; the app only reads it.
+/// Detective, Throttle Detective, Network Lab). All tweaks, and the Interrupt Tuner, stay free. The server decides who has Pro; the app only reads it.
 /// </summary>
 public static class Pro
 {
@@ -46,7 +46,7 @@ public static class Pro
     public static DateTime? CheckedAt { get; private set; }
     public static event Action? Changed;
 
-    public static readonly string[] Tools = ["Proof Lab", "Stutter Flight Recorder", "Game Session Reports", "Driver Latency Detective"];
+    public static readonly string[] Tools = ["Proof Lab", "Stutter Flight Recorder", "Game Session Reports", "Driver Latency Detective", "Throttle Detective", "Network Lab"];
 
     /// <summary>Whether the Pro tools can be used now: always before the membership launches, otherwise with an active subscription.</summary>
     public static bool Allowed => !ProConfig.Live || Status?.Active == true;

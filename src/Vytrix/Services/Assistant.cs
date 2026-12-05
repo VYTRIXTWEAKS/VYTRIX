@@ -89,7 +89,7 @@ public sealed class AssistantSession
         ["overview"] = "Overview", ["optimization"] = "Optimization", ["gaming"] = "Gaming", ["network"] = "Network",
         ["memory"] = "Memory", ["storage"] = "Storage", ["tweaks"] = "Tweaks", ["startup"] = "Startup",
         ["restore"] = "Restore Center", ["hardware"] = "Hardware", ["apps"] = "Installed Apps", ["services"] = "Services",
-        ["benchmark"] = "Benchmark", ["firmware"] = "BIOS & Firmware", ["prooflab"] = "Proof Lab", ["sessions"] = "Session Reports", ["recorder"] = "Flight Recorder", ["latency"] = "Latency Detective", ["timemachine"] = "Time Machine", ["drift"] = "Drift Guard", ["settings"] = "Settings", ["account"] = "Account", ["help"] = "Help",
+        ["benchmark"] = "Benchmark", ["firmware"] = "BIOS & Firmware", ["prooflab"] = "Proof Lab", ["sessions"] = "Session Reports", ["recorder"] = "Flight Recorder", ["latency"] = "Latency Detective", ["throttle"] = "Throttle Detective", ["netlab"] = "Network Lab", ["interrupts"] = "Interrupt Tuner", ["timemachine"] = "Time Machine", ["drift"] = "Drift Guard", ["settings"] = "Settings", ["account"] = "Account", ["help"] = "Help",
     };
 
     private readonly List<BetaMessageParam> _messages = [];

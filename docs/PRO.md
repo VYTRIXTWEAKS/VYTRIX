@@ -1,6 +1,6 @@
 # Setting up VYTRIX Pro (Stripe)
 
-VYTRIX Pro is $2 CAD a month and unlocks the Proof Lab, Stutter Flight Recorder, Game Session Reports and Driver Latency Detective. Every tweak stays free.
+VYTRIX Pro is $2 CAD a month and unlocks the Proof Lab, Stutter Flight Recorder, Game Session Reports, Driver Latency Detective, Throttle Detective and Network Lab. Every tweak stays free.
 
 **How it works:** the app opens a Stripe **Payment Link** with the account's random ID added as `client_reference_id` (no email or name). After paying, Stripe calls the `stripe-webhook` function in the VYTRIX Supabase project, which checks Stripe's signature and records the subscription in the `vytrix_pro` table. The app only *reads* that table, so nobody can give themselves Pro by editing a file. Until `ProConfig.CheckoutUrl` is set, the Pro tools are free for everyone.
 

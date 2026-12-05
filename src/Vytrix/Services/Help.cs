@@ -106,6 +106,14 @@ public static class HelpContent
             new HelpPara("**Latency Detective** (Gaming → Latency Detective): needs administrator mode. Start it, then use the PC normally for a minute (play music or a game). It names any driver that holds up the CPU long enough to cause crackles or stutters, and says how to fix it."),
             new HelpPara("These, and the Proof Lab, are **VYTRIX Pro** tools: free until the membership launches, then $2 CAD a month from Account → VYTRIX Pro. Every tweak stays free.")),
 
+        new("throttle", "Throttle Detective, Network Lab and Interrupt Tuner", "IcoTemp",
+            "Is heat slowing your PC down, why online games lag, and how your devices signal the CPU.",
+            "throttle", "Open Throttle Detective", "throttle throttling thermal overheating power limit network lab bufferbloat jitter packet loss lag spikes sqm qos interrupt tuner msi mode irq",
+            new HelpPara("**Throttle Detective** (Gaming → Throttle Detective): start a recording, then play a demanding game for a few minutes. VYTRIX asks NVIDIA's driver every second why the GPU clock is where it is (power limit, temperature target, overheating, power-supply brake) and reads Windows' processor counters for CPU caps. The result says what slowed things down and how to fix it. Hitting the GPU's power limit under full load is normal."),
+            new HelpPara("**Network Lab** (Network → Network Lab): pings your router and the internet, then again while downloading and uploading test data from Cloudflare. It tells you whether lag comes from your Wi-Fi or cable, your internet provider, or **bufferbloat** (lag whenever something else uses the connection), which a router setting called SQM or Smart QoS fixes. You can enter a game server's address to test against it. Skip the load test on a capped data plan."),
+            new HelpPara("**Interrupt Tuner** (Hardware → Interrupt Tuner, free): shows whether each graphics, network, USB and audio controller uses message-signaled interrupts (MSI). For any still on a shared line interrupt, **Use MSI mode** switches it after a restart; **Undo** puts it back. Most modern drivers already use MSI, and then there is nothing to change. Needs administrator mode to change."),
+            new HelpPara("Throttle Detective and Network Lab are **VYTRIX Pro** tools (free until the membership launches). The Interrupt Tuner changes a setting, so like every tweak it stays free.")),
+
         new("timemachine", "Time Machine and Drift Guard", "IcoClock",
             "See what changed since your PC felt fast, and catch settings that get changed back.",
             "timemachine", "Open Time Machine", "time machine snapshot what changed compare drivers updates drift guard changed back reverted",

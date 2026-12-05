@@ -152,14 +152,17 @@ create a warranty (see section 8).
       application names and your computer name. Review a report before
       sharing it with anyone.
   (k) Monitoring tools: Time Machine snapshots, Drift Guard, the Stutter
-      Flight Recorder, Game Session Reports, the Proof Lab and the
-      Driver Latency Detective record readings such as CPU, GPU, disk
-      and network use, temperatures, frame times, driver timings, the
-      names of running apps and games, installed apps, drivers and
-      updates. All of this is stored only on this computer and is never
-      uploaded. The Flight Recorder keeps its last two minutes in memory
-      and saves them only when you press its hotkey. You can turn each
-      of these tools off.
+      Flight Recorder, Game Session Reports, the Proof Lab, the Driver
+      Latency Detective, the Throttle Detective and the Network Lab
+      record readings such as CPU, GPU, disk and network use,
+      temperatures, clock speeds, frame times, driver timings, ping
+      times, the names of running apps and games, installed apps,
+      drivers and updates. All of this is stored only on this computer
+      and is never uploaded. The Flight Recorder keeps its last two
+      minutes in memory and saves them only when you press its hotkey.
+      The Network Lab's optional load test downloads and uploads random
+      test data with Cloudflare's public speed-test server, which uses
+      data on your internet plan. You can turn each of these tools off.
 
 
 7. THIRD-PARTY COMPONENTS
@@ -219,9 +222,9 @@ versions may come with revised Terms, which you will be asked to accept.
 11. VYTRIX PRO MEMBERSHIP
 
   (a) VYTRIX Pro is an optional monthly subscription that unlocks the
-      Proof Lab, Stutter Flight Recorder, Game Session Reports and
-      Driver Latency Detective. Every tweak, and every other feature,
-      stays free without it.
+      Proof Lab, Stutter Flight Recorder, Game Session Reports, Driver
+      Latency Detective, Throttle Detective and Network Lab. Every
+      tweak, and every other feature, stays free without it.
   (b) Pro is sold through Stripe, which acts as the merchant of
       record: it takes the payment, charges any sales tax, issues
       receipts, and its own terms and privacy policy apply to the

@@ -45,6 +45,9 @@ public partial class MainWindow : Window
             new("sessions", "Session Reports", "IcoList", () => new SessionReportsPage(), "session report game fps 1% lows stutters report card played history"),
             new("recorder", "Flight Recorder", "IcoClock", () => new FlightRecorderPage(), "flight recorder stutter hotkey lag spike what caused cause"),
             new("latency", "Latency Detective", "IcoBolt", () => new LatencyPage(), "latency dpc isr driver crackle audio pops stutter latencymon"),
+            new("throttle", "Throttle Detective", "IcoTemp", () => new ThrottlePage(), "throttle throttling thermal overheating hot temperature power limit clock speed slow down gpu cpu"),
+            new("netlab", "Network Lab", "IcoNetwork", () => new NetworkLabPage(), "network lab bufferbloat lag spikes jitter packet loss ping wifi router sqm qos speed test"),
+            new("interrupts", "Interrupt Tuner", "IcoHardware", () => new InterruptsPage(), "interrupt msi mode message signaled irq dpc latency gpu network usb"),
             new("prooflab", "Proof Lab", "IcoBenchmark", () => new ProofLabPage(), "proof lab test tweak fps frame time 1% lows benchmark a/b does it help"),
             new("hardware", "Hardware", "IcoHardware", () => new HardwarePage(), "cpu gpu motherboard bios ram disk specs"),
             new("firmware", "BIOS & Firmware", "IcoBolt", () => new FirmwarePage(), "bios uefi firmware xmp expo docp ram speed dual channel resizable bar rebar sam secure boot virtualization svm vt-x csm restart to bios"),
@@ -483,11 +486,12 @@ public partial class MainWindow : Window
 
     private static readonly NavGroup[] Groups =
     [
-        new("group.hardware", "Hardware", "IcoHardware", ["hardware", "firmware", "benchmark"]),
+        new("group.hardware", "Hardware", "IcoHardware", ["hardware", "firmware", "interrupts", "benchmark"]),
         new("group.apps", "Apps & services", "IcoApps", ["apps", "startup", "services"]),
         new("group.tweaks", "Tweaks", "IcoTweaks", ["tweaks", "prooflab"]),
         new("group.restore", "Restore Center", "IcoRestore", ["restore", "timemachine", "drift"]),
-        new("group.gaming", "Gaming", "IcoGaming", ["gaming", "sessions", "recorder", "latency"]),
+        new("group.network", "Network", "IcoNetwork", ["network", "netlab"]),
+        new("group.gaming", "Gaming", "IcoGaming", ["gaming", "sessions", "recorder", "latency", "throttle"]),
     ];
 
     private readonly Dictionary<string, string> _lastTab = [];
@@ -508,15 +512,17 @@ public partial class MainWindow : Window
         RadioButton Page(string key) { var n = _nav.First(x => x.Key == key); return Item(key, n.Label, n.Icon, () => Navigate(key)); }
         RadioButton GroupItem(NavGroup g) => Item(g.Key, g.Label, g.Icon, () => Navigate(_lastTab.GetValueOrDefault(g.Key, g.Members[0])));
 
+        RadioButton G(string key) => GroupItem(Groups.First(g => g.Key == key));
         foreach (var k in new[] { "overview", "assistant", "optimization" }) NavPanel.Children.Add(Page(k));
-        NavPanel.Children.Add(GroupItem(Groups[2]));
+        NavPanel.Children.Add(G("group.tweaks"));
         Label("PERFORMANCE");
-        NavPanel.Children.Add(GroupItem(Groups[4]));
-        foreach (var k in new[] { "network", "memory", "storage" }) NavPanel.Children.Add(Page(k));
+        NavPanel.Children.Add(G("group.gaming"));
+        NavPanel.Children.Add(G("group.network"));
+        foreach (var k in new[] { "memory", "storage" }) NavPanel.Children.Add(Page(k));
         Label("SYSTEM");
-        NavPanel.Children.Add(GroupItem(Groups[0]));
-        NavPanel.Children.Add(GroupItem(Groups[1]));
-        NavPanel.Children.Add(GroupItem(Groups[3]));
+        NavPanel.Children.Add(G("group.hardware"));
+        NavPanel.Children.Add(G("group.apps"));
+        NavPanel.Children.Add(G("group.restore"));
 
         // Footer: Settings and Help side by side.
         var settings = Page("settings"); var help = Page("help");
