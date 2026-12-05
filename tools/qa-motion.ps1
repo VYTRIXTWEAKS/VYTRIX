@@ -33,4 +33,4 @@ function CpuOver($sec) { $p.Refresh(); $c0 = $p.TotalProcessorTime; Start-Sleep 
 Start-Sleep -Seconds 2
 "CPU while minimised (scene paused): {0:0.00}% of machine" -f (CpuOver 10)
 $p.Refresh(); "Working set: $([int]($p.WorkingSet64 / 1MB)) MB"
-$p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(5000)) { $p.Kill() }
+Close-QaWindow $p | Out-Null; if (-not $p.WaitForExit(5000)) { $p.Kill() }

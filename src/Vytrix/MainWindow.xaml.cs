@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        QaWindow.Apply(this);
         _nav =
         [
             new("overview", "Overview", "IcoOverview", () => new OverviewPage(), "dashboard cpu gpu ram temperature uptime health"),
@@ -641,16 +642,18 @@ public partial class MainWindow : Window
         q = q.Trim();
         if (q.Length < 2) return [];
         bool M(string s) => s.Contains(q, StringComparison.OrdinalIgnoreCase);
-        var hits = new List<SearchHit>();
-        foreach (var n in _nav.Where(n => M(n.Label) || M(n.Keywords)))
-            hits.Add(new SearchHit(n.Label, "Page", n.Icon, () => Navigate(n.Key)));
-        foreach (var t in TweakCatalog.All.Where(t => M(t.Name) || M(t.Description) || M(t.CategoryLabel) || M(t.ComponentLabel)))
-            hits.Add(new SearchHit(t.Name, $"Tweak · {t.ComponentLabel}", "IcoTweaks", () => Navigate("tweaks", p => ((TweaksPage)p).Focus(t.Id))));
-        foreach (var p in Profiles.All.Where(p => M(p.Name) || M(p.Description)))
-            hits.Add(new SearchHit($"{p.Name} profile", "Optimization profile", "IcoOptimize", () => Navigate("optimization")));
-        foreach (var t in HelpContent.Topics.Where(t => M(t.Title) || M(t.Keywords) || M(t.Summary)))
-            hits.Add(new SearchHit(t.Title, "Help topic", "IcoHelp", () => Navigate("help", p => ((HelpPage)p).Focus(t.Id))));
-        return hits.Take(12).ToList();
+        // Each kind gets its own share of the 12 results, so 115 tweaks can't crowd out pages, profiles and Help.
+        var pages = _nav.Where(n => M(n.Label) || M(n.Keywords))
+            .Select(n => new SearchHit(n.Label, "Page", n.Icon, () => Navigate(n.Key))).Take(4).ToList();
+        var help = HelpContent.Topics.Where(t => M(t.Title) || M(t.Keywords) || M(t.Summary))
+            .Select(t => new SearchHit(t.Title, "Help topic", "IcoHelp", () => Navigate("help", p => ((HelpPage)p).Focus(t.Id)))).Take(3).ToList();
+        var profiles = Profiles.All.Where(p => M(p.Name) || M(p.Description))
+            .Select(p => new SearchHit($"{p.Name} profile", "Optimization profile", "IcoOptimize", () => Navigate("optimization"))).Take(2).ToList();
+        var tweaks = TweakCatalog.All.Where(t => M(t.Name) || M(t.Description) || M(t.CategoryLabel) || M(t.ComponentLabel))
+            .OrderByDescending(t => M(t.Name))   // name matches first
+            .Select(t => new SearchHit(t.Name, $"Tweak · {t.ComponentLabel}", "IcoTweaks", () => Navigate("tweaks", p => ((TweaksPage)p).Focus(t.Id))))
+            .Take(12 - pages.Count - help.Count - profiles.Count).ToList();
+        return [.. pages, .. tweaks, .. profiles, .. help];
     }
 
     private void GlobalSearch_TextChanged(object sender, TextChangedEventArgs e)

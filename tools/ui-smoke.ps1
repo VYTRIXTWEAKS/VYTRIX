@@ -58,11 +58,11 @@ Invoke $accept
 Start-Sleep -Milliseconds 800
 Check 'Accepting records version 1.7' ((Get-Content (Join-Path $fresh 'settings.json') -Raw) -match '"acceptedTermsVersion": "1.7"')
 Check 'App stays open after accepting' (-not $p.HasExited)
-$p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null
+Close-QaWindow $p | Out-Null; $p.WaitForExit(5000) | Out-Null
 $p = Launch
 $w = WaitWin
 Check 'Terms not shown again once accepted' ($null -eq (FindByName $w 'VYTRIX Terms of Agreement (v1.7)'))
-$p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null
+Close-QaWindow $p | Out-Null; $p.WaitForExit(5000) | Out-Null
 
 # 0b. Sign-in screen: with no saved session VYTRIX opens its separate sign-in window, not the main one.
 function SignInWin {
@@ -80,7 +80,7 @@ Check 'Without a sign-in VYTRIX opens its sign-in window' ($null -ne $s)
 Check 'Main window stays closed until signed in' ($null -eq (Win))
 Check 'Unreachable account server offers Try again' ($s -and $null -ne (FindButtonContaining $s 'Try again'))
 Shot 'sign-in-offline'
-$p.CloseMainWindow() | Out-Null
+Close-QaWindow $p | Out-Null
 Check 'Closing the sign-in window exits VYTRIX' ($p.WaitForExit(5000))
 
 # Remaining checks run against an isolated folder with the terms pre-accepted.
@@ -164,7 +164,7 @@ Check ("Working set {0} MB" -f [int]($p.WorkingSet64 / 1MB)) ($p.WorkingSet64 -l
 Shot 'overview-live'
 
 # 6. Clean shutdown
-$p.CloseMainWindow() | Out-Null
+Close-QaWindow $p | Out-Null
 $exited = $p.WaitForExit(5000)
 Check 'Closes cleanly within 5 s' $exited
 if (-not $exited) { $p.Kill() }

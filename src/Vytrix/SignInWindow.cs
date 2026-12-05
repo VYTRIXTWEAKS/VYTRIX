@@ -46,6 +46,7 @@ public sealed class SignInWindow : Window
         Foreground = Ui.Res("TextBrush");
         FontFamily = (FontFamily)Application.Current.Resources["UiFont"];
         UseLayoutRounding = true;
+        QaWindow.Apply(this);
         SnapsToDevicePixels = true;
         try { Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/vytrix.ico")); } catch { }
         WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 46, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false });

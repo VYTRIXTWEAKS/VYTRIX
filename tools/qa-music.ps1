@@ -30,4 +30,4 @@ $pause = Btn 'Pause carols'
 if ($pause) { $pause.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 Start-Sleep -Seconds 1
 "Play button back after pausing: " + ($null -ne (Btn 'Play carols'))
-$p.CloseMainWindow() | Out-Null; "Closed cleanly: " + $p.WaitForExit(5000)
+Close-QaWindow $p | Out-Null; "Closed cleanly: " + $p.WaitForExit(5000)

@@ -21,4 +21,4 @@ foreach ($c in $Chips) {
     & (Join-Path $PSScriptRoot 'capture-window.ps1') -Out (Join-Path $OutDir "tweaks-$name.png") | Out-Null
     "$c -> $(if ($rb) { 'selected' } else { 'chip not found' })"
 }
-$p.CloseMainWindow() | Out-Null
+Close-QaWindow $p | Out-Null

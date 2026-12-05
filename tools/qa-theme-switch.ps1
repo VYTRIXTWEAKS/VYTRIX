@@ -23,4 +23,4 @@ $s = Get-Content (Join-Path $env:VYTRIX_DATA_DIR 'settings.json') -Raw
 Pick 'Cherry Blossom'; & (Join-Path $PSScriptRoot 'capture-window.ps1') -Out (Join-Path $OutDir 'theme-cherry.png') | Out-Null
 $s = Get-Content (Join-Path $env:VYTRIX_DATA_DIR 'settings.json') -Raw
 "Saved after Cherry Blossom: " + ([regex]::Match($s, '"theme": "[^"]+"').Value) + " " + ([regex]::Match($s, '"accent": "[^"]+"').Value)
-$p.CloseMainWindow() | Out-Null; "Closed cleanly: " + $p.WaitForExit(5000)
+Close-QaWindow $p | Out-Null; "Closed cleanly: " + $p.WaitForExit(5000)
