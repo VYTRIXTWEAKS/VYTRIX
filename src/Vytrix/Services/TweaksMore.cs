@@ -30,7 +30,7 @@ public static partial class TweakCatalog
             or "win.syncads" or "win.welcome" or "win.finishsetup" or "win.accountnotif" or "win.verbosestatus" or "win.autoendtasks"
             or "win.badges" or "win.flashing" or "win.clipboard" or "win.copydetails" or "win.startpins" or "win.suggestednotif"
             or "startup.edgeboost" or "win.taskbarcombine" or "win.navexpand" or "win.separateprocess" or "win.restorefolders"
-            or "win.folderdiscovery" or "startup.chromebg" or "win.edgeextras" or "win.bsoddetails" => TweakComponent.System,
+            or "win.folderdiscovery" or "startup.chromebg" or "win.edgeextras" or "win.bsoddetails" or "win.batterypercent" => TweakComponent.System,
         _ when id.StartsWith("net.", StringComparison.Ordinal) => TweakComponent.Network,
         _ => null,
     };
@@ -594,6 +594,30 @@ public static partial class TweakCatalog
             RequiresAdmin = true, AppliesAfter = "Restart",
             Ops = [RegOp.DWord(Hive.HKLM, @"SYSTEM\CurrentControlSet\Control\CrashControl", "DisplayParameters", 1, null)],
         },
+
+        // ───────────────────────────── Laptops (only offered on PCs with a battery)
+        new()
+        {
+            Id = "win.batterypercent", Name = "Show battery percentage on the taskbar", Category = TweakCategory.Windows,
+            Description = "The battery icon next to the clock also shows the exact charge, like 64%.",
+            ExpectedEffect = "You see how much battery is left at a glance instead of hovering over the icon. Cosmetic.",
+            Explanation = "Same as Settings → System → Power & battery → \"Battery percentage\" (IsBatteryPercentageEnabled=1), added to Windows 11 in 2025.",
+            AppliesAfter = "Explorer restart", MinBuild = 26100,
+            Compatibility = "Windows 11 24H2 with the mid-2025 updates, or newer. Laptops and tablets only.",
+            SupportCheck = () => PowerCaps.HasBattery ? null : "This PC has no battery.",
+            Ops = [RegOp.DWord(Hive.HKCU, ExplorerAdv, "IsBatteryPercentageEnabled", 1, 0)],
+        },
+        new()
+        {
+            Id = "net.standbybattery", Name = "Go offline while asleep on battery", Category = TweakCategory.Power,
+            Description = "When the laptop sleeps on battery, it disconnects from the network instead of staying online in the background.",
+            ExpectedEffect = "Less battery lost overnight, and the laptop is less likely to wake up warm in a bag. Mail, chat and updates don't sync while it sleeps on battery; they catch up within seconds of opening the lid. Plugged in, nothing changes.",
+            Explanation = "Laptops with Modern Standby (S0 sleep) stay connected while asleep by default. This sets the documented Group Policy \"Allow network connectivity during connected-standby (on battery)\" to Disabled (DCSettingIndex=0).",
+            RequiresAdmin = true,
+            Compatibility = "Windows 10 and 11 laptops that use Modern Standby.",
+            SupportCheck = () => !PowerCaps.HasBattery ? "This PC has no battery." : !PowerCaps.ModernStandby ? "This PC uses classic sleep (S3), which already turns the network off while asleep." : null,
+            Ops = [RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9", "DCSettingIndex", 0, null)],
+        },
     ];
 
     private const string AppPaths = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\";
@@ -620,4 +644,21 @@ public static partial class TweakCatalog
 
     /// <summary>True for tweaks added in VYTRIX 2 (shown with a "New" badge and under "New in VYTRIX 2").</summary>
     public static bool IsNew(Tweak t) => NewIds.Value.Contains(t.Id);
+}
+
+/// <summary>What the firmware reports about power (GetPwrCapabilities): a real battery, and Modern Standby (S0 sleep).</summary>
+public static class PowerCaps
+{
+    // SYSTEM_POWER_CAPABILITIES byte offsets: AoAc = 20, SystemBatteriesPresent = 30, BatteriesAreShortTerm = 31 (a UPS).
+    private static readonly Lazy<byte[]?> Caps = new(() =>
+    {
+        try { var b = new byte[256]; return GetPwrCapabilities(b) ? b : null; }
+        catch (Exception) { return null; }
+    });
+
+    public static bool HasBattery => Caps.Value is { } b && b[30] != 0 && b[31] == 0;
+    public static bool ModernStandby => Caps.Value is { } b && b[20] != 0;
+
+    [System.Runtime.InteropServices.DllImport("powrprof.dll")]
+    private static extern bool GetPwrCapabilities([System.Runtime.InteropServices.Out] byte[] caps);
 }

@@ -13,6 +13,8 @@ public class Tweaks26Tests
     [InlineData("privacy.apptelemetry")]
     [InlineData("privacy.pwshtelemetry")]
     [InlineData("win.bsoddetails")]
+    [InlineData("win.batterypercent")]
+    [InlineData("net.standbybattery")]
     public void New_tweaks_are_in_the_catalog_with_a_component(string id)
     {
         var t = TweakCatalog.ById(id);
@@ -68,5 +70,28 @@ public class Tweaks26Tests
     {
         var s = await Advisor.DriveOptimizationCheckAsync();
         if (s is not null) Assert.Equal("dfrgui.exe", s.Target);
+    }
+}
+
+public class LaptopTweakTests
+{
+    [Fact]
+    public void Laptop_tweaks_are_only_offered_with_a_battery()
+    {
+        foreach (var id in new[] { "win.batterypercent", "net.standbybattery" })
+        {
+            var reason = TweakCatalog.ById(id)!.SupportCheck!();
+            if (!PowerCaps.HasBattery) Assert.Equal("This PC has no battery.", reason);
+        }
+        if (PowerCaps.HasBattery && !PowerCaps.ModernStandby)
+            Assert.NotNull(TweakCatalog.ById("net.standbybattery")!.SupportCheck!());
+    }
+
+    [Fact]
+    public void Battery_matches_what_windows_reports()
+    {
+        using var s = new System.Management.ManagementObjectSearcher("SELECT DeviceID FROM Win32_Battery");
+        int batteries = s.Get().Count;
+        if (batteries == 0) Assert.False(PowerCaps.HasBattery);
     }
 }
