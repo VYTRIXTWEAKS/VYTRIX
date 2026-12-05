@@ -130,6 +130,12 @@ public partial class App : Application
             Settings.Current.GitHubFeedIntroduced = true;
             Settings.Save();
         }
+        // The GitHub account was renamed: move the official feed off the old name, which anyone can now register.
+        if (Updater.MigrateFeed(Settings.Current.UpdateFeedUrl) is { } moved)
+        {
+            Settings.Current.UpdateFeedUrl = moved;
+            Settings.Save();
+        }
         // Seasonal themes: Christmas becomes New Year after Boxing Day, and back to Graphite after 6 January.
         if (Settings.Current.SeasonalThemes && ThemeManager.SeasonalSwitch(Settings.Current.Theme, DateTime.Now, Settings.Current.NewYearThemeAutomatic) is { } seasonal)
         {

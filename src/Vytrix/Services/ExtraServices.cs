@@ -863,9 +863,22 @@ public sealed record UpdateManifest(string Version, string Url, string Sha256, s
 public static class Updater
 {
     /// <summary>The GitHub owner/repo that publishes VYTRIX releases.</summary>
-    public const string Repository = "adamunlie-lab/VYTRIX";
+    public const string Repository = "VYTRIXTWEAKS/VYTRIX";
     /// <summary>Always points at the newest release's manifest.</summary>
     public const string DefaultFeed = $"https://github.com/{Repository}/releases/latest/download/latest.json";
+
+    /// <summary>Earlier names of the GitHub account. Feeds saved under them are moved to DefaultFeed.</summary>
+    private static readonly string[] FormerOwners = ["adamunlie-lab"];
+
+    /// <summary>The new feed URL when a saved feed still uses a former account name (any case), otherwise null.</summary>
+    public static string? MigrateFeed(string? saved)
+    {
+        if (string.IsNullOrWhiteSpace(saved)) return null;
+        foreach (var owner in FormerOwners)
+            if (saved.Trim().Equals($"https://github.com/{owner}/VYTRIX/releases/latest/download/latest.json", StringComparison.OrdinalIgnoreCase))
+                return DefaultFeed;
+        return null;
+    }
 
     // Installer downloads are only accepted from GitHub release hosting.
     private static readonly string[] TrustedHosts = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];

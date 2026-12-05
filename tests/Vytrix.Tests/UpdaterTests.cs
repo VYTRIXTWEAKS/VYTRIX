@@ -67,4 +67,15 @@ public class UpdaterTests
     [InlineData("https://raw.githubusercontent.com/x/y/main/evil.exe", false)]   // repo file, not a release asset
     public void Only_github_release_hosts_are_trusted(string url, bool trusted) =>
         Assert.Equal(trusted, Updater.IsTrustedDownload(new Uri(url)));
+
+    [Fact]
+    public void Feeds_saved_under_the_old_account_name_move_to_the_new_one()
+    {
+        Assert.Equal("https://github.com/VYTRIXTWEAKS/VYTRIX/releases/latest/download/latest.json", Updater.DefaultFeed);
+        Assert.Equal(Updater.DefaultFeed, Updater.MigrateFeed("https://github.com/adamunlie-lab/VYTRIX/releases/latest/download/latest.json"));
+        Assert.Equal(Updater.DefaultFeed, Updater.MigrateFeed(" https://github.com/ADAMUNLIE-LAB/VYTRIX/releases/latest/download/latest.json "));
+        Assert.Null(Updater.MigrateFeed(Updater.DefaultFeed));
+        Assert.Null(Updater.MigrateFeed("https://example.com/my-feed.json"));   // a custom feed is the user's choice
+        Assert.Null(Updater.MigrateFeed(null));
+    }
 }
