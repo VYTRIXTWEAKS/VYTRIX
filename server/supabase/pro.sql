@@ -1,14 +1,14 @@
 -- VYTRIX Pro: one row per account that has ever subscribed.
--- Written ONLY by the lemonsqueezy-webhook Edge Function (service role). Accounts can read their own row.
+-- Written ONLY by the stripe-webhook Edge Function (service role). Accounts can read their own row.
 -- Run this once in Supabase → SQL Editor.
 
 create table if not exists public.vytrix_pro (
     user_id         uuid primary key references auth.users (id) on delete cascade,
     subscription_id text unique,
-    status          text not null,          -- Lemon Squeezy: active, on_trial, past_due, cancelled, expired, unpaid, paused
+    status          text not null,          -- VYTRIX's words (the webhook maps Stripe's): active, on_trial, past_due, cancelled, expired, unpaid, paused
     renews_at       timestamptz,
     ends_at         timestamptz,            -- set when cancelled: Pro lasts until then
-    portal_url      text,                   -- Lemon Squeezy customer portal (manage or cancel)
+    portal_url      text,                   -- unused for now: the app opens the Stripe customer portal (ProConfig.PortalUrl)
     updated_at      timestamptz not null default now()
 );
 

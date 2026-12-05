@@ -10,13 +10,13 @@ public class ProToolsTests
     [Theory]
     [InlineData("active", null, true)]
     [InlineData("on_trial", null, true)]
-    [InlineData("past_due", null, true)]          // Lemon Squeezy is still retrying the payment
+    [InlineData("past_due", null, true)]          // Stripe is still retrying the payment
     [InlineData("cancelled", 5, true)]            // keeps Pro until the paid period ends
     [InlineData("cancelled", -1, false)]
     [InlineData("expired", null, false)]
     [InlineData("unpaid", null, false)]
     [InlineData("paused", null, false)]
-    public void Pro_status_follows_lemon_squeezy(string status, int? endsInDays, bool active) =>
+    public void Pro_status_follows_the_server(string status, int? endsInDays, bool active) =>
         Assert.Equal(active, new ProStatus(status, null, endsInDays is { } d ? DateTime.UtcNow.AddDays(d) : null, "").Active);
 
     [Fact]

@@ -321,7 +321,7 @@ public sealed class AccountService
     }
 
     /// <summary>
-    /// This account's VYTRIX Pro row (written only by the server when Lemon Squeezy reports a payment), or null
+    /// This account's VYTRIX Pro row (written only by the server when Stripe reports a payment), or null
     /// when the account has never subscribed. Row Level Security lets each account read only its own row.
     /// </summary>
     public async Task<ProStatus?> ProStatusAsync(CancellationToken ct = default)

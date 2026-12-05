@@ -139,7 +139,7 @@ public sealed class AccountPage : PageBase
         delAccount.Click += async (_, _) =>
         {
             var warning = $"Your account ({s.Email}) and everything saved to it are deleted for good. This can't be undone. Nothing on this PC changes."
-                + (Pro.Status is { Active: true } && Pro.Status.Status != "cancelled" ? "\n\nYou have VYTRIX Pro: cancel it first with \"Manage or cancel\", or Lemon Squeezy keeps billing you." : "");
+                + (Pro.Status is { Active: true } && Pro.Status.Status != "cancelled" ? "\n\nYou have VYTRIX Pro: cancel it first with \"Manage or cancel\", or Stripe keeps billing you." : "");
             if (!await Shell.ConfirmAsync("Delete your account?", warning, "Delete my account", danger: true)) return;
             await RunAsync(delAccount, () => Svc.DeleteAccountAsync());   // VYTRIX then returns to its sign-in screen
         };
