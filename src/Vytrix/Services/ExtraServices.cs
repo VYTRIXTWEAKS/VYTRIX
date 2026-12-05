@@ -432,6 +432,21 @@ public sealed class GameProfile
     public bool HighPriority { get; set; }
     public List<string> CloseApps { get; set; } = [];
     public DateTime? LastLaunched { get; set; }
+
+    /// <summary>A built-in game (GamePresets id): started through its launcher instead of ExePath.</summary>
+    public string? Preset { get; set; }
+
+    /// <summary>The game's own process (e.g. VALORANT-Win64-Shipping.exe) when a launcher starts it. Empty = ExePath's file.</summary>
+    public string GameProcess { get; set; } = "";
+
+    /// <summary>Also apply the profile when the game is started outside VYTRIX (its launcher, a website), and undo it when it closes.</summary>
+    public bool AutoApply { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ProcessExe => GameProcess.Length > 0 ? GameProcess : Path.GetFileName(ExePath);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GamePreset? PresetInfo => GamePresets.ById(Preset);
 }
 
 public static class GameProfiles
@@ -454,61 +469,147 @@ public static class GameProfiles
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Launches a game with its profile: switches power plan, closes the user-chosen
-    /// background apps (never protected ones), raises priority if requested, and
-    /// restores the previous power plan when the game exits.
-    /// </summary>
-    public static async Task<(bool, string)> LaunchAsync(GameProfile g, Action<string> status)
+    /// <summary>The profile whose game this process is, if any.</summary>
+    public static GameProfile? ForProcess(string exe) =>
+        _items.FirstOrDefault(g => g.ProcessExe.Length > 0 && g.ProcessExe.Equals(exe, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Game processes VYTRIX should recognise as games, beyond Windows' own list: the built-in games and every profile's game.</summary>
+    public static IEnumerable<string> GameExes => GamePresets.All.Select(p => p.GameProcess).Concat(_items.Select(g => g.ProcessExe)).Where(e => e.Length > 0);
+
+    // Profiles applied now (by name), with the power plan to restore when their game closes.
+    private static readonly Dictionary<string, PowerPlan?> _applied = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object Gate = new();
+    private static bool _autoStarted;
+
+    /// <summary>Applies profiles to games started outside VYTRIX (its launcher, a website). Called once at startup.</summary>
+    public static void StartAutoApply()
     {
-        if (!File.Exists(g.ExePath)) return (false, $"Game executable not found: {g.ExePath}");
-        var previousPlan = PowerService.Active;
-        if (g.UsePerformancePlan && PowerService.FindPerformancePlan() is { } perf)
+        if (_autoStarted) return;
+        _autoStarted = true;
+        GameWatcher.Started += g =>
+        {
+            if (ForProcess(g.Exe) is not { AutoApply: true } p) return;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (!await ApplyAsync(p, s => Log.Info("games", s))) return;   // already applied (VYTRIX launched it)
+                    if (p.HighPriority) SetHighPriority(g.Pid, s => Log.Info("games", s));
+                    Log.Info("games", $"{p.Name} started outside VYTRIX; its profile was applied.");
+                }
+                catch (Exception ex) { Log.Error("games", $"Auto-apply failed for {p.Name}", ex); }
+            });
+        };
+        GameWatcher.Ended += g => { if (ForProcess(g.Exe) is { } p) Restore(p); };
+    }
+
+    /// <summary>Power plan and closing apps. False if this profile is already applied.</summary>
+    private static async Task<bool> ApplyAsync(GameProfile g, Action<string> status)
+    {
+        PowerPlan? previous = PowerService.Active;
+        lock (Gate)
+        {
+            if (_applied.ContainsKey(g.Name)) return false;
+            _applied[g.Name] = g.UsePerformancePlan ? previous : null;
+        }
+        if (g.UsePerformancePlan && PowerService.FindPerformancePlan() is { } perf && perf.Guid != previous?.Guid)
         {
             PowerService.SetActive(perf, $"Game profile: {g.Name}");
             status($"Power plan → {perf.Name}");
         }
         int closed = 0;
         foreach (var name in g.CloseApps)
-        {
             foreach (var p in ProcessService.Snapshot().Where(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !p.Protected))
                 if ((await ProcessService.EndAsync(p, force: false)).Item1) closed++;
-        }
         if (closed > 0) status($"Closed {closed} background app(s)");
+        return true;
+    }
 
-        Process proc;
-        try
+    /// <summary>Puts the power plan back when the profile's game has closed.</summary>
+    private static void Restore(GameProfile g)
+    {
+        PowerPlan? previous;
+        lock (Gate)
         {
-            proc = Process.Start(new ProcessStartInfo(g.ExePath, g.Arguments) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(g.ExePath)! })!;
+            if (!_applied.Remove(g.Name, out previous)) return;
         }
-        catch (Exception ex) { return (false, $"Could not launch {g.Name}: {ex.Message}"); }
+        if (previous is not null && PowerService.Active?.Guid != previous.Guid)
+        {
+            PowerService.SetActive(previous, $"{g.Name} exited");
+            Log.Info("games", $"{g.Name} exited; restored power plan {previous.Name}");
+        }
+    }
+
+    private static void SetHighPriority(int pid, Action<string> status)
+    {
+        // Anti-cheat can refuse this for its game; that's harmless, so failures are only noted.
+        try { using var p = Process.GetProcessById(pid); if (!p.HasExited) { p.PriorityClass = ProcessPriorityClass.High; status("Priority → High"); } }
+        catch (Exception ex) { Log.Info("games", $"Priority not changed: {ex.GetType().Name}"); }
+    }
+
+    /// <summary>
+    /// Launches a game with its profile: switches power plan, closes the user-chosen background apps (never
+    /// protected ones), starts the game (or its launcher), raises the game's priority if requested, and restores
+    /// the previous power plan when the game exits. Built-in games start through their launcher.
+    /// </summary>
+    public static async Task<(bool, string)> LaunchAsync(GameProfile g, Action<string> status)
+    {
+        ProcessStartInfo psi;
+        if (g.PresetInfo is { } preset)
+        {
+            var install = GamePresets.Detect(preset);
+            if (!install.Installed) return (false, install.Where);
+            psi = install.Uri is not null
+                ? new ProcessStartInfo(install.Uri) { UseShellExecute = true }
+                : new ProcessStartInfo(install.Exe!, install.Args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(install.Exe!)! };
+        }
+        else
+        {
+            if (!File.Exists(g.ExePath)) return (false, $"Game executable not found: {g.ExePath}");
+            psi = new ProcessStartInfo(g.ExePath, g.Arguments) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(g.ExePath)! };
+        }
+
+        bool applied = await ApplyAsync(g, status);
+        try { Process.Start(psi)?.Dispose(); }
+        catch (Exception ex)
+        {
+            if (applied) Restore(g);
+            return (false, $"Could not launch {g.Name}: {ex.Message}");
+        }
         g.LastLaunched = DateTime.Now;
         Persist();
         Log.Info("games", $"Launched {g.Name}");
 
-        if (g.HighPriority)
-        {
-            await Task.Delay(3000);
-            try { if (!proc.HasExited) proc.PriorityClass = ProcessPriorityClass.High; status("Priority → High"); } catch { }
-        }
-
+        var exeName = Path.GetFileNameWithoutExtension(g.ProcessExe);
         _ = Task.Run(async () =>
         {
-            // Some launchers hand off to a child process, so wait until no process with this exe name remains.
-            var exeName = Path.GetFileNameWithoutExtension(g.ExePath);
+            // Launchers start the game later (and sometimes hand off to a child process), so first wait for the
+            // game's own process to appear (up to 5 minutes), then until no process with its name remains.
+            var waited = Stopwatch.StartNew();
+            int? pid = null;
+            while (pid is null && waited.Elapsed < TimeSpan.FromMinutes(5))
+            {
+                await Task.Delay(2000);
+                var found = Process.GetProcessesByName(exeName);
+                pid = found.FirstOrDefault()?.Id;
+                foreach (var p in found) p.Dispose();
+            }
+            if (pid is { } id && g.HighPriority)
+            {
+                await Task.Delay(3000);
+                SetHighPriority(id, status);
+            }
             int quiet = 0;
-            while (quiet < 3)
+            while (pid is not null && quiet < 3)
             {
                 await Task.Delay(5000);
-                quiet = Process.GetProcessesByName(exeName).Length == 0 ? quiet + 1 : 0;
+                var left = Process.GetProcessesByName(exeName);
+                quiet = left.Length == 0 ? quiet + 1 : 0;
+                foreach (var p in left) p.Dispose();
             }
-            if (g.UsePerformancePlan && previousPlan is not null)
-            {
-                PowerService.SetActive(previousPlan, $"{g.Name} exited");
-                Log.Info("games", $"{g.Name} exited; restored power plan {previousPlan.Name}");
-            }
+            Restore(g);
         });
-        return (true, $"{g.Name} launched.");
+        return (true, g.PresetInfo is { } pr ? $"Starting {g.Name} through {pr.Launcher}." : $"{g.Name} launched.");
     }
 }
 

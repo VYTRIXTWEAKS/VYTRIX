@@ -149,6 +149,7 @@ public partial class MainWindow : Window
     private async Task StartGameToolsAsync()
     {
         await Pro.RefreshAsync();
+        GameProfiles.StartAutoApply();   // before the watcher, so a game that's already running is caught
         GameWatcher.Start(Dispatcher);
         GameSessions.SetEnabled(Settings.Current.SessionReports && Pro.Allowed);
         FlightRecorder.SetEnabled(Settings.Current.FlightRecorder && Pro.Allowed);

@@ -22,8 +22,18 @@ public static class GameWatcher
     public static event Action<Game>? Started;
     public static event Action<Game>? Ended;
 
-    /// <summary>Game executables Windows has recognised (tools like Roblox Studio are left out).</summary>
+    /// <summary>
+    /// Game executables Windows has recognised (tools like Roblox Studio are left out), plus Fortnite, Roblox,
+    /// VALORANT and every game profile's game, so those count even before Windows has noticed them.
+    /// </summary>
     public static HashSet<string> KnownGames()
+    {
+        var set = new HashSet<string>(WindowsGames(), StringComparer.OrdinalIgnoreCase);
+        foreach (var e in GameProfiles.GameExes) set.Add(e);
+        return set;
+    }
+
+    private static HashSet<string> WindowsGames()
     {
         if (DateTime.Now - _knownAt < TimeSpan.FromMinutes(10) && _known.Count > 0) return _known;
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

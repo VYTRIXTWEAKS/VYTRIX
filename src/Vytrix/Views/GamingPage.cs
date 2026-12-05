@@ -76,7 +76,7 @@ public sealed class GamingPage : PageBase
         Body.Children.Add(Kit.Section("Game launch profiles"));
         var add = Ui.IconButton("IcoPlus", "Add game", "Primary");
         add.Click += async (_, _) => await EditGame(null);
-        Body.Children.Add(Kit.Card(_games, "Launch profiles", "Launch a game with a power plan, optional high priority, and chosen background apps closed. The previous plan is restored when the game exits.", add));
+        Body.Children.Add(Kit.Card(_games, "Launch profiles", "Launch a game with a power plan, optional high priority, and chosen background apps closed, or let VYTRIX apply it when you start the game yourself. The previous plan is restored when the game exits.", add));
 
         Body.Children.Add(Kit.Section("Launchers & overlays"));
         var refresh = Ui.IconButton("IcoRefresh", "Refresh", "Ghost");
@@ -156,6 +156,24 @@ public sealed class GamingPage : PageBase
     private void BuildGames()
     {
         _games.Children.Clear();
+
+        // One click for the popular games VYTRIX can find and start through their launchers.
+        var quick = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+        quick.Children.Add(new TextBlock { Text = "Add a popular game:", Style = Ui.Style("Dim"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+        foreach (var preset in GamePresets.All)
+        {
+            var install = GamePresets.Detect(preset);
+            bool added = GameProfiles.Items.Any(g => g.Preset == preset.Id);
+            var b = Ui.IconButton(added ? "IcoCheck" : "IcoPlus", preset.Name, "Ghost");
+            b.Margin = new Thickness(0, 2, 8, 2);
+            b.IsEnabled = install.Installed && !added;
+            b.ToolTip = added ? $"{preset.Name} already has a profile." : install.Installed ? $"Found: {install.Where}" : install.Where;
+            ToolTipService.SetShowOnDisabled(b, true);
+            b.Click += async (_, _) => await EditGame(null, preset);
+            quick.Children.Add(b);
+        }
+        _games.Children.Add(quick);
+
         if (GameProfiles.Items.Count == 0)
         {
             _games.Children.Add(Kit.EmptyState("IcoGaming", "No game profiles yet", "Add a game to launch it with a performance power plan and your chosen background apps closed."));
@@ -163,6 +181,9 @@ public sealed class GamingPage : PageBase
         }
         foreach (var gp in GameProfiles.Items)
         {
+            var preset = gp.PresetInfo;
+            var install = preset is null ? null : GamePresets.Detect(preset);
+            bool canLaunch = install?.Installed ?? File.Exists(gp.ExePath);
             var g = new Grid { Margin = new Thickness(0, 6, 0, 6) };
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -172,13 +193,20 @@ public sealed class GamingPage : PageBase
             if (gp.UsePerformancePlan) bits.Add("performance plan");
             if (gp.HighPriority) bits.Add("high priority");
             if (gp.CloseApps.Count > 0) bits.Add($"closes {gp.CloseApps.Count} app(s)");
+            if (gp.AutoApply) bits.Add("also when you start it yourself");
             if (File.Exists(gp.ExePath) && FullscreenOptimizations.IsDisabled(gp.ExePath)) bits.Add("fullscreen optimizations off");
-            sp.Children.Add(new TextBlock { Text = bits.Count > 0 ? string.Join(" · ", bits) : "Launch only", Style = Ui.Style("Muted") });
-            sp.Children.Add(new TextBlock { Text = File.Exists(gp.ExePath) ? gp.ExePath : $"Missing: {gp.ExePath}", Style = Ui.Style("Muted"), FontSize = 11, Foreground = Ui.Res(File.Exists(gp.ExePath) ? "TextMutedBrush" : "BadBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+            sp.Children.Add(new TextBlock { Text = bits.Count > 0 ? string.Join(" · ", bits) : "Launch only", Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap });
+            string where = preset is not null
+                ? !install!.Installed ? install.Where
+                : preset.Id == "roblox" ? $"Starts from the Roblox website · {install.Where}"
+                : $"Starts through {install.Where}"
+                : File.Exists(gp.ExePath) ? gp.ExePath : $"Missing: {gp.ExePath}";
+            sp.Children.Add(new TextBlock { Text = where, Style = Ui.Style("Muted"), FontSize = 11, Foreground = Ui.Res(canLaunch ? "TextMutedBrush" : "BadBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
             g.Children.Add(sp);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var launch = Ui.IconButton("IcoPlay", "Launch", "Primary");
-            launch.IsEnabled = File.Exists(gp.ExePath);
+            var launch = Ui.IconButton("IcoPlay", preset?.Id == "roblox" ? "Open Roblox" : "Launch", "Primary");
+            launch.ToolTip = preset?.Id == "roblox" ? "Opens roblox.com in your browser. Pick a game there; VYTRIX applies this profile when Roblox starts." : null;
+            launch.IsEnabled = canLaunch;
             launch.Click += async (_, _) => await Kit.RunAsync(launch, () => GameProfiles.LaunchAsync(gp, s => Shell.Toast(s)));
             var edit = new Button { Content = "Edit", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };
             edit.Click += async (_, _) => await EditGame(gp);
@@ -196,9 +224,11 @@ public sealed class GamingPage : PageBase
         }
     }
 
-    private async Task EditGame(GameProfile? existing)
+    private async Task EditGame(GameProfile? existing, GamePreset? newPreset = null)
     {
-        var gp = existing ?? new GameProfile();
+        var gp = existing ?? (newPreset is null ? new GameProfile()
+            : new GameProfile { Name = newPreset.Name, Preset = newPreset.Id, GameProcess = newPreset.GameProcess, AutoApply = true });
+        var preset = gp.PresetInfo;
         var body = new StackPanel { Width = 470 };
         TextBox Field(string label, string value, string ph)
         {
@@ -208,29 +238,62 @@ public sealed class GamingPage : PageBase
             return tb;
         }
         var name = Field("NAME", gp.Name, "e.g. Valorant");
-        body.Children.Add(new TextBlock { Text = "GAME EXECUTABLE", Style = Ui.Style("Label"), Margin = new Thickness(0, 10, 0, 4) });
-        var exeRow = new Grid();
-        exeRow.ColumnDefinitions.Add(new ColumnDefinition());
-        exeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var exe = new TextBox { Text = gp.ExePath, Tag = @"C:\Games\Game\game.exe" };
-        exeRow.Children.Add(exe);
-        var browse = new Button { Content = "Browse…", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };
-        browse.Click += (_, _) =>
+        TextBox? args = null;
+        CheckBox? fso = null;
+        if (preset is not null)
         {
-            var dlg = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Choose the game executable" };
-            if (dlg.ShowDialog() == true) { exe.Text = dlg.FileName; if (string.IsNullOrWhiteSpace(name.Text)) name.Text = Path.GetFileNameWithoutExtension(dlg.FileName); }
-        };
-        Grid.SetColumn(browse, 1);
-        exeRow.Children.Add(browse);
-        body.Children.Add(exeRow);
-        var args = Field("LAUNCH ARGUMENTS (OPTIONAL)", gp.Arguments, "");
+            var install = GamePresets.Detect(preset);
+            body.Children.Add(new TextBlock { Text = "HOW IT STARTS", Style = Ui.Style("Label"), Margin = new Thickness(0, 10, 0, 4) });
+            body.Children.Add(new TextBlock
+            {
+                Text = (preset.Id == "roblox"
+                    ? "Roblox games start from the Roblox website. VYTRIX applies this profile as soon as Roblox starts, and undoes it when Roblox closes."
+                    : $"VYTRIX starts {preset.Name} through {preset.Launcher}, then follows the game itself ({preset.GameProcess}).")
+                    + (install.Installed ? $" Found: {install.Where}." : $" {install.Where}"),
+                Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        else
+        {
+            body.Children.Add(new TextBlock { Text = "GAME EXECUTABLE", Style = Ui.Style("Label"), Margin = new Thickness(0, 10, 0, 4) });
+            var exeRow = new Grid();
+            exeRow.ColumnDefinitions.Add(new ColumnDefinition());
+            exeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            exeRow.Children.Add(exe);
+            var browse = new Button { Content = "Browse…", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };
+            browse.Click += (_, _) =>
+            {
+                var dlg = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe", Title = "Choose the game executable" };
+                if (dlg.ShowDialog() == true) { exe.Text = dlg.FileName; if (string.IsNullOrWhiteSpace(name.Text)) name.Text = Path.GetFileNameWithoutExtension(dlg.FileName); }
+            };
+            Grid.SetColumn(browse, 1);
+            exeRow.Children.Add(browse);
+            body.Children.Add(exeRow);
+            args = Field("LAUNCH ARGUMENTS (OPTIONAL)", gp.Arguments, "");
+        }
         var perf = new CheckBox { Content = "Switch to a performance power plan while playing", IsChecked = gp.UsePerformancePlan, Margin = new Thickness(0, 14, 0, 0) };
-        var prio = new CheckBox { Content = "Set process priority to High", IsChecked = gp.HighPriority, Margin = new Thickness(0, 8, 0, 0), ToolTip = "Gives the game priority over other normal-priority apps. Avoid with anti-cheat games that forbid priority changes." };
-        bool fsoNow = File.Exists(gp.ExePath) && FullscreenOptimizations.IsDisabled(gp.ExePath);
-        var fso = new CheckBox { Content = "Disable fullscreen optimizations for this game", IsChecked = fsoNow, Margin = new Thickness(0, 8, 0, 0), ToolTip = "Same as the Compatibility tab of the exe's Properties. Only use if the game stutters or has refresh-rate issues." };
-        body.Children.Add(perf); body.Children.Add(prio); body.Children.Add(fso);
+        var prio = new CheckBox
+        {
+            Content = "Set the game's priority to High", IsChecked = gp.HighPriority, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = preset is not null
+                ? $"{preset.Name} is protected by {preset.AntiCheat}, which may refuse the change. That's harmless; VYTRIX just skips it."
+                : "Gives the game priority over other normal-priority apps. Avoid with anti-cheat games that forbid priority changes.",
+        };
+        var auto = new CheckBox
+        {
+            Content = "Also apply when I start the game myself", IsChecked = gp.AutoApply, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "When the game starts from its launcher or a website, VYTRIX applies this profile within about 10 seconds and puts the power plan back when the game closes.",
+        };
+        body.Children.Add(perf); body.Children.Add(prio); body.Children.Add(auto);
+        if (preset is null)
+        {
+            bool fsoNow = File.Exists(gp.ExePath) && FullscreenOptimizations.IsDisabled(gp.ExePath);
+            fso = new CheckBox { Content = "Disable fullscreen optimizations for this game", IsChecked = fsoNow, Margin = new Thickness(0, 8, 0, 0), ToolTip = "Same as the Compatibility tab of the exe's Properties. Only use if the game stutters or has refresh-rate issues." };
+            body.Children.Add(fso);
+        }
 
-        body.Children.Add(new TextBlock { Text = "CLOSE THESE APPS BEFORE LAUNCH", Style = Ui.Style("Label"), Margin = new Thickness(0, 14, 0, 4) });
+        body.Children.Add(new TextBlock { Text = "CLOSE THESE APPS BEFORE PLAYING", Style = Ui.Style("Label"), Margin = new Thickness(0, 14, 0, 4) });
         var running = ProcessService.Snapshot().Where(p => !p.Protected && p.Class is ProcClass.Background or ProcClass.App)
             .Select(p => p.Name).Union(gp.CloseApps, StringComparer.OrdinalIgnoreCase).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n).ToList();
         var checks = new WrapPanel();
@@ -239,20 +302,24 @@ public sealed class GamingPage : PageBase
         body.Children.Add(new ScrollViewer { Content = checks, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         body.Children.Add(new TextBlock { Text = "Apps are asked to close normally first. Windows and security components are never listed.", Style = Ui.Style("Muted"), Margin = new Thickness(0, 6, 0, 0) });
 
-        if (!await Shell.ConfirmAsync(existing is null ? "Add game profile" : $"Edit {gp.Name}", body, "Save")) return;
-        if (string.IsNullOrWhiteSpace(name.Text) || !File.Exists(exe.Text) || !exe.Text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (!await Shell.ConfirmAsync(existing is null ? $"Add {(preset?.Name ?? "game")} profile" : $"Edit {gp.Name}", body, "Save")) return;
+        if (string.IsNullOrWhiteSpace(name.Text) || preset is null && (!File.Exists(exe.Text) || !exe.Text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
         {
             Shell.Toast("A name and an existing .exe file are required.", ToastKind.Error);
             return;
         }
         gp.Name = name.Text.Trim();
-        gp.ExePath = exe.Text.Trim();
-        gp.Arguments = args.Text.Trim();
+        if (preset is null)
+        {
+            gp.ExePath = exe.Text.Trim();
+            gp.Arguments = args!.Text.Trim();
+        }
         gp.UsePerformancePlan = perf.IsChecked == true;
         gp.HighPriority = prio.IsChecked == true;
+        gp.AutoApply = auto.IsChecked == true;
         gp.CloseApps = checks.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Content).ToList();
         GameProfiles.Save(gp);
-        if ((fso.IsChecked == true) != FullscreenOptimizations.IsDisabled(gp.ExePath))
+        if (fso is not null && (fso.IsChecked == true) != FullscreenOptimizations.IsDisabled(gp.ExePath))
         {
             var r = FullscreenOptimizations.Set(gp.ExePath, fso.IsChecked == true);
             Shell.Toast(r.Item2, r.Item1 ? ToastKind.Success : ToastKind.Error);

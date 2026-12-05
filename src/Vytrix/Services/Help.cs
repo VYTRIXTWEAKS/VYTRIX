@@ -106,6 +106,13 @@ public static class HelpContent
             new HelpPara("**Latency Detective** (Gaming → Latency Detective): needs administrator mode. Start it, then use the PC normally for a minute (play music or a game). It names any driver that holds up the CPU long enough to cause crackles or stutters, and says how to fix it."),
             new HelpPara("These, and the Proof Lab, are **VYTRIX Pro** tools: free until the membership launches, then $2 CAD a month from Account → VYTRIX Pro. Every tweak stays free.")),
 
+        new("gameprofiles", "Game profiles for Fortnite, Roblox and VALORANT", "IcoGaming",
+            "Start a game with a performance power plan and background apps closed, or have VYTRIX do it when you start the game yourself.",
+            "gaming", "Open Gaming", "game profile launch fortnite roblox valorant epic riot bloxstrap power plan priority close apps auto apply",
+            new HelpPara("On **Gaming**, under **Launch profiles**, click **Fortnite**, **Roblox** or **VALORANT** next to \"Add a popular game\". VYTRIX finds the game's launcher by itself: the Epic Games Launcher for Fortnite, the Riot Client for VALORANT, and your Roblox player (Roblox's own or a launcher like Bloxstrap)."),
+            new HelpPara("Choose the power plan, priority and apps to close, and keep **Also apply when I start the game myself** on. Then it doesn't matter how you start the game: from VYTRIX's **Launch** button, from Epic or Riot, or a Roblox game from the website. VYTRIX applies the profile within about 10 seconds and puts your power plan back when the game closes."),
+            new HelpPara("These games use anti-cheat (Easy Anti-Cheat, BattlEye, Hyperion, Vanguard). VYTRIX never touches the game itself; if anti-cheat refuses the High priority change, VYTRIX just skips it.")),
+
         new("throttle", "Throttle Detective, Network Lab and Interrupt Tuner", "IcoTemp",
             "Is heat slowing your PC down, why online games lag, and how your devices signal the CPU.",
             "throttle", "Open Throttle Detective", "throttle throttling thermal overheating power limit network lab bufferbloat jitter packet loss lag spikes sqm qos interrupt tuner msi mode irq",
