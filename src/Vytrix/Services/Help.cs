@@ -98,6 +98,14 @@ public static class HelpContent
                 "Read the verdict: **Helps**, **Makes it worse** or **No measurable difference**, with average FPS and 1% lows."),
             new HelpPara("VYTRIX alternates the tweak off and on, ignores the first 3 seconds after each switch, and only calls a result when the whole 95% range of the change is beyond ±1%. DirectX 9–12 games only; Vulkan and OpenGL games can't be measured. It only observes the game, so it's safe with anti-cheat.")),
 
+        new("sessions", "Session Reports, Flight Recorder and Latency Detective", "IcoGaming",
+            "Pro tools under Gaming: report cards for your games, the stutter hotkey, and the driver latency check.",
+            "sessions", "Open Session Reports", "session report flight recorder stutter hotkey ctrl shift f9 latency detective dpc driver crackle pro",
+            new HelpPara("**Session Reports** (Gaming → Session Reports): when a game Windows recognises starts, VYTRIX records the session and gives you a report card when you quit: time played, average FPS, 1% lows, the worst stutters and what caused them, temperatures, and how it compares with your usual. FPS needs administrator mode."),
+            new HelpPara($"**Flight Recorder** (Gaming → Flight Recorder): turn it on, and VYTRIX keeps the last two minutes of activity in memory. Right after a stutter, press **{FlightRecorder.HotkeyText}** (it works in fullscreen games). VYTRIX saves that moment and explains each stutter: an app that spiked, heavy disk use, a program starting, low memory, or nothing on the PC side (then it's the game or the network)."),
+            new HelpPara("**Latency Detective** (Gaming → Latency Detective): needs administrator mode. Start it, then use the PC normally for a minute (play music or a game). It names any driver that holds up the CPU long enough to cause crackles or stutters, and says how to fix it."),
+            new HelpPara("These, and the Proof Lab, are **VYTRIX Pro** tools: free until the membership launches, then $2 CAD a month from Account → VYTRIX Pro. Every tweak stays free.")),
+
         new("timemachine", "Time Machine and Drift Guard", "IcoClock",
             "See what changed since your PC felt fast, and catch settings that get changed back.",
             "timemachine", "Open Time Machine", "time machine snapshot what changed compare drivers updates drift guard changed back reverted",

@@ -41,6 +41,9 @@ public partial class MainWindow : Window
             new("restore", "Restore Center", "IcoRestore", () => new RestorePage(), "rollback undo restore point backup log journal"),
             new("timemachine", "Time Machine", "IcoClock", () => new TimeMachinePage(), "time machine what changed snapshot compare drivers updates since last week slower history"),
             new("drift", "Drift Guard", "IcoShield", () => new DriftGuardPage(), "drift guard changed back reverted settings windows update reset watch"),
+            new("sessions", "Session Reports", "IcoList", () => new SessionReportsPage(), "session report game fps 1% lows stutters report card played history"),
+            new("recorder", "Flight Recorder", "IcoClock", () => new FlightRecorderPage(), "flight recorder stutter hotkey lag spike what caused cause"),
+            new("latency", "Latency Detective", "IcoBolt", () => new LatencyPage(), "latency dpc isr driver crackle audio pops stutter latencymon"),
             new("prooflab", "Proof Lab", "IcoBenchmark", () => new ProofLabPage(), "proof lab test tweak fps frame time 1% lows benchmark a/b does it help"),
             new("hardware", "Hardware", "IcoHardware", () => new HardwarePage(), "cpu gpu motherboard bios ram disk specs"),
             new("firmware", "BIOS & Firmware", "IcoBolt", () => new FirmwarePage(), "bios uefi firmware xmp expo docp ram speed dual channel resizable bar rebar sam secure boot virtualization svm vt-x csm restart to bios"),
@@ -91,6 +94,7 @@ public partial class MainWindow : Window
             DriftGuard.Checked += OnDrift;
             Closed += (_, _) => DriftGuard.Checked -= OnDrift;
             DriftGuard.Start(Dispatcher);
+            await StartGameToolsAsync();
             var daily = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
             daily.Tick += async (_, _) => { daily.Stop(); try { await TimeMachine.EnsureDailyAsync(); } catch (Exception ex) { Log.Warn("timemachine", ex.Message); } };
             daily.Start();
@@ -130,6 +134,48 @@ public partial class MainWindow : Window
         }
         if (await ConfirmAsync("Welcome to VYTRIX 2.0", body, "Show me the new tweaks", cancelText: "Later"))
             Navigate("tweaks", p => (p as TweaksPage)?.ShowNew());
+    }
+
+    // ───────────────────────── Pro game tools: session reports, flight recorder and its hotkey
+
+    private const int HotkeyId = 0xB0F9, WmHotkey = 0x0312;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    private async Task StartGameToolsAsync()
+    {
+        await Pro.RefreshAsync();
+        GameWatcher.Start(Dispatcher);
+        GameSessions.SetEnabled(Settings.Current.SessionReports && Pro.Allowed);
+        FlightRecorder.SetEnabled(Settings.Current.FlightRecorder && Pro.Allowed);
+        void OnReport(SessionReport r) => Dispatcher.BeginInvoke(() => Toast(r.HadFrames
+            ? $"{r.Game} session report: {r.AvgFps:0} FPS average, {r.Low1Fps:0} 1% lows, {r.Stutters} stutters. Gaming → Session Reports has the details."
+            : $"{r.Game} session report is ready ({r.Duration.TotalMinutes:0} min). Gaming → Session Reports.", ToastKind.Success));
+        GameSessions.Finished += OnReport;
+        Closed += (_, _) => GameSessions.Finished -= OnReport;
+
+        // Ctrl+Shift+F9 saves a Flight Recorder moment, even from a fullscreen game.
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero && RegisterHotKey(hwnd, HotkeyId, 0x0002 | 0x0004 | 0x4000 /* Ctrl, Shift, no repeat */, 0x78 /* F9 */))
+        {
+            var src = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
+            src?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+            {
+                if (msg == WmHotkey && (int)w == HotkeyId)
+                {
+                    handled = true;
+                    var r = FlightRecorder.SaveMoment();
+                    if (r is not null)
+                    {
+                        System.Media.SystemSounds.Asterisk.Play();
+                        Toast(r.Findings.Count == 0 ? "Moment saved. Nothing unusual found in the last 20 seconds." : $"Moment saved: {r.Findings[0].Cause}. Gaming → Flight Recorder has the details.", ToastKind.Info);
+                    }
+                }
+                return IntPtr.Zero;
+            });
+            Closed += (_, _) => UnregisterHotKey(hwnd, HotkeyId);
+        }
+        else Log.Info("recorder", "The Flight Recorder hotkey is already used by another app.");
     }
 
     public Task StartAutoSyncAsync() =>
@@ -440,6 +486,7 @@ public partial class MainWindow : Window
         new("group.apps", "Apps & services", "IcoApps", ["apps", "startup", "services"]),
         new("group.tweaks", "Tweaks", "IcoTweaks", ["tweaks", "prooflab"]),
         new("group.restore", "Restore Center", "IcoRestore", ["restore", "timemachine", "drift"]),
+        new("group.gaming", "Gaming", "IcoGaming", ["gaming", "sessions", "recorder", "latency"]),
     ];
 
     private readonly Dictionary<string, string> _lastTab = [];
@@ -463,7 +510,8 @@ public partial class MainWindow : Window
         foreach (var k in new[] { "overview", "assistant", "optimization" }) NavPanel.Children.Add(Page(k));
         NavPanel.Children.Add(GroupItem(Groups[2]));
         Label("PERFORMANCE");
-        foreach (var k in new[] { "gaming", "network", "memory", "storage" }) NavPanel.Children.Add(Page(k));
+        NavPanel.Children.Add(GroupItem(Groups[4]));
+        foreach (var k in new[] { "network", "memory", "storage" }) NavPanel.Children.Add(Page(k));
         Label("SYSTEM");
         NavPanel.Children.Add(GroupItem(Groups[0]));
         NavPanel.Children.Add(GroupItem(Groups[1]));

@@ -138,10 +138,38 @@ public sealed class AccountPage : PageBase
         var delAccount = new Button { Content = "Delete my account", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };
         delAccount.Click += async (_, _) =>
         {
-            if (!await Shell.ConfirmAsync("Delete your account?", $"Your account ({s.Email}) and everything saved to it are deleted for good. This can't be undone. Nothing on this PC changes.", "Delete my account", danger: true)) return;
+            var warning = $"Your account ({s.Email}) and everything saved to it are deleted for good. This can't be undone. Nothing on this PC changes."
+                + (Pro.Status is { Active: true } && Pro.Status.Status != "cancelled" ? "\n\nYou have VYTRIX Pro: cancel it first with \"Manage or cancel\", or Lemon Squeezy keeps billing you." : "");
+            if (!await Shell.ConfirmAsync("Delete your account?", warning, "Delete my account", danger: true)) return;
             await RunAsync(delAccount, () => Svc.DeleteAccountAsync());   // VYTRIX then returns to its sign-in screen
         };
         danger.Children.Add(Kit.Row(delData, delAccount));
+
+        // VYTRIX Pro
+        var pro = new StackPanel();
+        if (!ProConfig.Live)
+            pro.Children.Add(new TextBlock { Text = $"VYTRIX Pro ({ProConfig.Price}) will unlock {string.Join(", ", Pro.Tools)}. Until it launches, those tools are free for everyone. All tweaks always stay free.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap });
+        else if (Pro.Status is { Active: true } ps)
+        {
+            pro.Children.Add(new TextBlock { Text = ps.Status == "cancelled" ? $"Cancelled: Pro stays on until {ps.EndsAt?.ToLocalTime():d MMMM yyyy}." : ps.RenewsAt is { } rn ? $"Active. Renews on {rn.ToLocalTime():d MMMM yyyy}." : "Active.", FontWeight = FontWeights.SemiBold });
+            pro.Children.Add(new TextBlock { Text = $"Unlocks {string.Join(", ", Pro.Tools)}.", Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 10) });
+            var manage = new Button { Content = "Manage or cancel", Style = Ui.Style("Ghost"), HorizontalAlignment = HorizontalAlignment.Left };
+            manage.Click += (_, _) => { if (!Pro.OpenPortal()) Shell.Toast("The subscription page isn't available yet; try again in a minute.", ToastKind.Info); };
+            pro.Children.Add(manage);
+        }
+        else
+        {
+            pro.Children.Add(new TextBlock { Text = $"Unlock {string.Join(", ", Pro.Tools)} for {ProConfig.Price}. All 115 tweaks stay free. Cancel any time; Pro lasts until the end of the period you paid for.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            var buy = new Button { Content = $"Get VYTRIX Pro · {ProConfig.Price}", Style = Ui.Style("Primary"), HorizontalAlignment = HorizontalAlignment.Left };
+            buy.Click += (_, _) => { if (Pro.OpenCheckout()) Shell.Toast("Finish the checkout in your browser. Pro switches on here within a minute after paying.", ToastKind.Info); };
+            var check = new Button { Content = "I've paid, check again", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };
+            check.Click += async (_, _) => { check.IsEnabled = false; await Pro.RefreshAsync(); check.IsEnabled = true; await RenderAsync(); };
+            pro.Children.Add(Kit.Row(buy, check));
+        }
+        var proCard = Kit.Card(pro, "VYTRIX Pro");
+        proCard.Margin = new Thickness(0, 14, 0, 0);
+        _root.Children.Add(proCard);
+
         var dangerCard = Kit.Card(danger, "Your data");
         dangerCard.Margin = new Thickness(0, 14, 0, 0);
         _root.Children.Add(dangerCard);

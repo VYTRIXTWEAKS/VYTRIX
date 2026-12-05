@@ -28,6 +28,7 @@ public sealed class ProofLabPage : PageBase
 
     protected override void Build()
     {
+        bool allowed = ProGate.Banner(Body, Shell, "The Proof Lab");
         if (!FrameCapture.CanRun)
             Body.Children.Add(Kit.Notice("Measuring frame times uses Windows' event tracing, which needs administrator mode. Click \"Run as admin\" at the bottom of the sidebar first.", "warn"));
 
@@ -35,7 +36,7 @@ public sealed class ProofLabPage : PageBase
         var s1 = new StackPanel();
         s1.Children.Add(new TextBlock { Text = "Open your game and go somewhere you can repeat exactly: a built-in benchmark is best, or stand still looking at the same busy view. Then come back and click Find my game.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
         var find = Ui.IconButton("IcoSearch", "Find my game", "Ghost");
-        find.IsEnabled = FrameCapture.CanRun;
+        find.IsEnabled = FrameCapture.CanRun && allowed;
         find.HorizontalAlignment = HorizontalAlignment.Left;
         find.Click += async (_, _) => await FindAsync(find);
         s1.Children.Add(find);

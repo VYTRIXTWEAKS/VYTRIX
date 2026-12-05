@@ -7,7 +7,7 @@ public class HelpTests
 {
     // Keep in sync with the sidebar in MainWindow.xaml.cs.
     private static readonly HashSet<string> PageKeys =
-        ["overview", "assistant", "optimization", "gaming", "network", "memory", "storage", "tweaks", "startup", "restore", "hardware", "firmware", "apps", "services", "benchmark", "prooflab", "timemachine", "drift", "settings", "account", "help"];
+        ["overview", "assistant", "optimization", "gaming", "network", "memory", "storage", "tweaks", "startup", "restore", "hardware", "firmware", "apps", "services", "benchmark", "prooflab", "timemachine", "drift", "sessions", "recorder", "latency", "settings", "account", "help"];
 
     private static IEnumerable<string> AllText() =>
         HelpContent.Topics.SelectMany(t => t.Blocks.SelectMany(b => b switch

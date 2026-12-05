@@ -16,7 +16,7 @@ public sealed class FrameCapture : IDisposable
 {
     private static readonly Guid Dxgi = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
     private static readonly Guid D3D9 = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
-    private const string SessionName = "VYTRIX-FrameCapture";
+    private static string NewSessionName() => $"VYTRIX-FrameCapture-{Guid.NewGuid():N}"[..36];   // unique, so several captures can run at once
 
     private readonly TraceEventSession _session;
     private readonly Thread _thread;
@@ -31,7 +31,7 @@ public sealed class FrameCapture : IDisposable
     public FrameCapture(int? pid = null)
     {
         _pid = pid;
-        _session = new TraceEventSession(SessionName) { StopOnDispose = true };
+        _session = new TraceEventSession(NewSessionName()) { StopOnDispose = true };
         _session.EnableProvider(Dxgi, TraceEventLevel.Informational);
         _session.EnableProvider(D3D9, TraceEventLevel.Informational);
         _session.Source.AllEvents += OnEvent;

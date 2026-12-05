@@ -1,5 +1,5 @@
 VYTRIX TERMS OF AGREEMENT
-Version 1.6 - Effective November 15, 2026
+Version 1.7 - Effective December 4, 2026
 
 Please read these Terms carefully. By installing, copying or using VYTRIX
 ("the Software") you agree to these Terms. If you do not agree, do not
@@ -151,6 +151,15 @@ create a warranty (see section 8).
   (j) System reports you export may contain hardware details, installed
       application names and your computer name. Review a report before
       sharing it with anyone.
+  (k) Monitoring tools: Time Machine snapshots, Drift Guard, the Stutter
+      Flight Recorder, Game Session Reports, the Proof Lab and the
+      Driver Latency Detective record readings such as CPU, GPU, disk
+      and network use, temperatures, frame times, driver timings, the
+      names of running apps and games, installed apps, drivers and
+      updates. All of this is stored only on this computer and is never
+      uploaded. The Flight Recorder keeps its last two minutes in memory
+      and saves them only when you press its hotkey. You can turn each
+      of these tools off.
 
 
 7. THIRD-PARTY COMPONENTS
@@ -207,14 +216,38 @@ automatic checks and background downloads in Settings > Updates. Updated
 versions may come with revised Terms, which you will be asked to accept.
 
 
-11. TERMINATION
+11. VYTRIX PRO MEMBERSHIP
+
+  (a) VYTRIX Pro is an optional monthly subscription that unlocks the
+      Proof Lab, Stutter Flight Recorder, Game Session Reports and
+      Driver Latency Detective. Every tweak, and every other feature,
+      stays free without it.
+  (b) Pro is sold through Lemon Squeezy, which acts as the merchant of
+      record: it takes the payment, charges any sales tax, issues
+      receipts, and its own terms and privacy policy apply to the
+      purchase. VYTRIX never sees or stores your card details. Only your
+      VYTRIX account's random ID is passed to the checkout, so the
+      payment can be linked to your account.
+  (c) The subscription renews every month until you cancel. You can
+      cancel at any time from Account > VYTRIX Pro > "Manage or cancel";
+      Pro then stays on until the end of the period you already paid
+      for. Refunds are handled under Lemon Squeezy's refund policy.
+  (d) Deleting your VYTRIX account does not cancel the subscription.
+      Cancel it first.
+  (e) The price is shown before you pay. If it ever changes, you'll be
+      told before the change applies, and you can cancel.
+  (f) Before the membership launches, the Pro tools are free for
+      everyone.
+
+
+12. TERMINATION
 
 This license ends automatically if you breach these Terms. You may end
-it at any time by uninstalling the Software. Sections 4, 8, 9 and 12
+it at any time by uninstalling the Software. Sections 4, 8, 9 and 13
 continue to apply after termination.
 
 
-12. GENERAL
+13. GENERAL
 
   (a) These Terms are the entire agreement between you and the authors
       of VYTRIX about the Software.

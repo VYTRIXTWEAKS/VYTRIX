@@ -40,13 +40,13 @@ function WaitWin { $w = $null; for ($i = 0; $i -lt 40 -and -not $w; $i++) { Star
 $fresh = New-QaDataDir
 $p = Launch
 $w = WaitWin
-Check 'First run shows Terms of Agreement' ($null -ne (FindByName $w 'VYTRIX Terms of Agreement (v1.6)'))
+Check 'First run shows Terms of Agreement' ($null -ne (FindByName $w 'VYTRIX Terms of Agreement (v1.7)'))
 $accept = FindButtonContaining $w 'Accept'
 Check 'Accept disabled until box is ticked' ($accept -and -not $accept.Current.IsEnabled)
 Shot 'terms-first-run'
 Invoke (FindButtonContaining $w 'Decline')
 Check 'Decline exits the app' ($p.WaitForExit(5000))
-Check 'Declining does not record acceptance' (-not ((Get-Content (Join-Path $fresh 'settings.json') -ErrorAction SilentlyContinue) -match '"acceptedTermsVersion": "1.6"'))
+Check 'Declining does not record acceptance' (-not ((Get-Content (Join-Path $fresh 'settings.json') -ErrorAction SilentlyContinue) -match '"acceptedTermsVersion": "1.7"'))
 $p = Launch
 $w = WaitWin
 $box = FindByName $w 'I have read and agree to the VYTRIX Terms of Agreement'
@@ -56,12 +56,12 @@ $accept = FindButtonContaining $w 'Accept'
 Check 'Ticking the box enables Accept' ($accept.Current.IsEnabled)
 Invoke $accept
 Start-Sleep -Milliseconds 800
-Check 'Accepting records version 1.6' ((Get-Content (Join-Path $fresh 'settings.json') -Raw) -match '"acceptedTermsVersion": "1.6"')
+Check 'Accepting records version 1.7' ((Get-Content (Join-Path $fresh 'settings.json') -Raw) -match '"acceptedTermsVersion": "1.7"')
 Check 'App stays open after accepting' (-not $p.HasExited)
 $p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null
 $p = Launch
 $w = WaitWin
-Check 'Terms not shown again once accepted' ($null -eq (FindByName $w 'VYTRIX Terms of Agreement (v1.6)'))
+Check 'Terms not shown again once accepted' ($null -eq (FindByName $w 'VYTRIX Terms of Agreement (v1.7)'))
 $p.CloseMainWindow() | Out-Null; $p.WaitForExit(5000) | Out-Null
 
 # 0b. Sign-in screen: with no saved session VYTRIX opens its separate sign-in window, not the main one.
@@ -109,7 +109,7 @@ if ($clean) {
 # 3. Navigation: every sidebar item, then the tabs of grouped pages (click name, expected page title)
 $navSteps = @(
     @('Overview','Overview'), @('Assistant','Assistant'), @('Optimization','Optimization'), @('Tweaks','Tweak Library'),
-    @('Gaming','Gaming'), @('Network','Network'), @('Memory','Memory'), @('Storage','Storage'),
+    @('Gaming','Gaming'), @('Session Reports','Session Reports'), @('Flight Recorder','Flight Recorder'), @('Latency Detective','Latency Detective'), @('Network','Network'), @('Memory','Memory'), @('Storage','Storage'),
     @('Hardware','Hardware'), @('BIOS & Firmware','BIOS & Firmware'), @('Benchmark','Benchmark'),
     @('Apps & services','Installed Apps'), @('Startup','Startup'), @('Services','Services'),
     @('Tweaks','Tweak Library'), @('Proof Lab','Proof Lab'), @('Restore Center','Restore Center'), @('Time Machine','Time Machine'), @('Drift Guard','Drift Guard'),

@@ -320,6 +320,10 @@ public sealed class AppSettings
     public bool DriftGuard { get; set; } = true;
     /// <summary>Save a daily snapshot of drivers, updates, apps, services, startup and settings (Time Machine).</summary>
     public bool TimeMachine { get; set; } = true;
+    /// <summary>Record game sessions in the background and write a report card when a game closes (Pro).</summary>
+    public bool SessionReports { get; set; } = true;
+    /// <summary>Keep the last two minutes of activity in memory for the Flight Recorder hotkey (Pro).</summary>
+    public bool FlightRecorder { get; set; }
     /// <summary>The account, time and contents of the last sync, so only real changes are uploaded.</summary>
     public string LastSyncedUser { get; set; } = "";
     public DateTime? LastSyncedAt { get; set; }
@@ -330,7 +334,7 @@ public sealed class AppSettings
 public static class Terms
 {
     /// <summary>Bump when the terms text changes materially; users are asked to accept again.</summary>
-    public const string Version = "1.6";   // 1.1: GitHub update checks; 1.2: AI assistant (Claude); 1.3: free local AI mode; 1.4: optional accounts; 1.5: account required; 1.6: automatic sync
+    public const string Version = "1.7";   // 1.1: GitHub update checks; 1.2: AI assistant (Claude); 1.3: free local AI mode; 1.4: optional accounts; 1.5: account required; 1.6: automatic sync; 1.7: Pro membership and local monitoring tools
 
     public static string Text { get; } = Load();
 

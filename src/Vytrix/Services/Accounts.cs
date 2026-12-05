@@ -320,6 +320,19 @@ public sealed class AccountService
         Log.Info("account", $"Uploaded setup ({setup.Tweaks.Tweaks.Count} tweaks).");
     }
 
+    /// <summary>
+    /// This account's VYTRIX Pro row (written only by the server when Lemon Squeezy reports a payment), or null
+    /// when the account has never subscribed. Row Level Security lets each account read only its own row.
+    /// </summary>
+    public async Task<ProStatus?> ProStatusAsync(CancellationToken ct = default)
+    {
+        var token = await AccessTokenAsync(ct);
+        var rows = await SendAsync(HttpMethod.Get, "/rest/v1/vytrix_pro?select=status,renews_at,ends_at,portal_url&limit=1", null, auth: true, ct, token) as JsonArray;
+        if (rows is not { Count: > 0 } || rows[0] is not JsonObject r) return null;
+        static DateTime? Date(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var d) ? d.ToUniversalTime() : null;
+        return new ProStatus(r["status"]?.GetValue<string>() ?? "", Date(r["renews_at"]), Date(r["ends_at"]), r["portal_url"]?.GetValue<string>() ?? "");
+    }
+
     /// <summary>The setup saved to this account, or null when nothing has been synced yet.</summary>
     public async Task<SyncedSetup?> DownloadAsync(CancellationToken ct = default)
     {
