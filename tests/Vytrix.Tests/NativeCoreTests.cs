@@ -4,7 +4,15 @@ using Xunit;
 
 namespace Vytrix.Tests;
 
+/// <summary>
+/// Runs on its own, after the parallel tests: the leak check counts the whole process's handles,
+/// which other tests (WMI, HTTP, event logs) would otherwise change at the same time.
+/// </summary>
+[CollectionDefinition("Native core", DisableParallelization = true)]
+public class NativeCoreCollection;
+
 /// <summary>Integration tests against the real C++ core on this machine.</summary>
+[Collection("Native core")]
 public class NativeCoreTests
 {
     static NativeCoreTests() => VxNative.vx_init();
