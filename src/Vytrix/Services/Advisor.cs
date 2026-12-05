@@ -37,7 +37,33 @@ public static class Advisor
             return more;
         }));
         list.AddRange(await WifiChecksAsync());
+        try { if (await DriveOptimizationCheckAsync() is { } d) list.Add(d); }
+        catch (Exception ex) { Log.Info("advisor", $"Drive optimization check skipped: {ex.GetType().Name}"); }
         return list.OrderBy(s => s.Level).ThenBy(s => s.Area).ToList();
+    }
+
+    // ───────────────────────── Scheduled drive optimization
+
+    public const string DefragTask = @"\Microsoft\Windows\Defrag\ScheduledDefrag";
+
+    /// <summary>True when a task's XML (schtasks /query /xml) says the task is turned off.</summary>
+    public static bool TaskXmlDisabled(string xml)
+    {
+        var doc = System.Xml.Linq.XDocument.Parse(xml);
+        var ns = doc.Root?.Name.Namespace ?? System.Xml.Linq.XNamespace.None;
+        return doc.Root?.Element(ns + "Settings")?.Element(ns + "Enabled")?.Value.Trim().Equals("false", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    /// <summary>Windows' weekly Optimize Drives task, which some "optimizers" switch off. On SSDs it sends TRIM; on hard drives it defragments.</summary>
+    public static async Task<Suggestion?> DriveOptimizationCheckAsync()
+    {
+        var (code, xml) = await SysCmd.RunAsync(SysCmd.SystemExe("schtasks.exe"), ["/query", "/tn", DefragTask, "/xml"], 15_000);
+        if (code != 0 || !xml.Contains("<Task", StringComparison.Ordinal) || !TaskXmlDisabled(xml[xml.IndexOf('<')..])) return null;
+        return new("storage.scheduledoptimize", "Storage", SuggestionLevel.Recommended, "Turn scheduled drive optimization back on",
+            "Windows' weekly Optimize Drives task is turned off on this PC.",
+            "On an SSD this doesn't defragment: it re-sends TRIM, which tells the drive which blocks are free so writes stay fast as it fills up. On a hard drive it defragments files so games and apps load faster. Some optimizer tools switch it off by mistake.",
+            ["In Optimize Drives, under Scheduled optimization, click Turn on (or Change settings).", "Tick \"Run on a schedule (recommended)\", leave it on Weekly and click OK."],
+            SuggestionAction.Uri, "dfrgui.exe", "Open Optimize Drives");
     }
 
     // ───────────────────────── Firmware (BIOS settings)

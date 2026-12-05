@@ -442,6 +442,12 @@ public sealed class GameProfile
     /// <summary>Also apply the profile when the game is started outside VYTRIX (its launcher, a website), and undo it when it closes.</summary>
     public bool AutoApply { get; set; }
 
+    /// <summary>Run the game on the high-performance GPU (only offered on PCs with two GPUs).</summary>
+    public bool HighPerformanceGpu { get; set; }
+
+    /// <summary>Exe paths whose GPU choice VYTRIX set for this game, so turning it off only undoes VYTRIX's own changes.</summary>
+    public List<string> GpuPaths { get; set; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public string ProcessExe => GameProcess.Length > 0 ? GameProcess : Path.GetFileName(ExePath);
 
@@ -461,7 +467,45 @@ public static class GameProfiles
         Persist();
     }
 
-    public static void Remove(GameProfile p) { _items.Remove(p); Persist(); }
+    public static void Remove(GameProfile p)
+    {
+        if (p.HighPerformanceGpu) { p.HighPerformanceGpu = false; SyncGpu(p, persist: false); }
+        _items.Remove(p);
+        Persist();
+    }
+
+    /// <summary>
+    /// Applies the profile's GPU choice to the game's exe (a launcher-started game's path is learned the first time it runs,
+    /// and again after an update moves it), or hands the choice back to Windows for every path VYTRIX set.
+    /// Paths that already had the high-performance GPU (set by the user in Windows) are left alone.
+    /// </summary>
+    public static List<string> SyncGpu(GameProfile p, string? runningPath = null, bool persist = true)
+    {
+        var messages = new List<string>();
+        lock (p.GpuPaths)
+        {
+            if (p.HighPerformanceGpu)
+            {
+                var candidates = new List<string>();
+                if (p.Preset is null && File.Exists(p.ExePath) && Path.GetFileName(p.ExePath).Equals(p.ProcessExe, StringComparison.OrdinalIgnoreCase)) candidates.Add(p.ExePath);
+                if (runningPath is not null && Path.GetFileName(runningPath).Equals(p.ProcessExe, StringComparison.OrdinalIgnoreCase)) candidates.Add(runningPath);
+                foreach (var path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (GpuPreference.IsHighPerformanceFor(path)) continue;
+                    var (ok, msg) = GpuPreference.Set(path, true);
+                    messages.Add(msg);
+                    if (ok && !p.GpuPaths.Contains(path, StringComparer.OrdinalIgnoreCase)) p.GpuPaths.Add(path);
+                }
+            }
+            else
+            {
+                foreach (var path in p.GpuPaths) messages.Add(GpuPreference.Set(path, false).Item2);
+                p.GpuPaths.Clear();
+            }
+        }
+        if (persist) Persist();
+        return messages;
+    }
 
     private static void Persist()
     {
@@ -488,6 +532,17 @@ public static class GameProfiles
         _autoStarted = true;
         GameWatcher.Started += g =>
         {
+            // Learn where the game lives so Windows starts it on the high-performance GPU next time.
+            if (ForProcess(g.Exe) is { HighPerformanceGpu: true } gpu && GpuPreference.HasChoice)
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        if (GpuPreference.ProcessPath(g.Pid) is { } path && !GpuPreference.IsHighPerformanceFor(path))
+                            foreach (var m in SyncGpu(gpu, path)) Log.Info("games", m);
+                    }
+                    catch (Exception ex) { Log.Error("games", $"GPU choice failed for {gpu.Name}", ex); }
+                });
             if (ForProcess(g.Exe) is not { AutoApply: true } p) return;
             _ = Task.Run(async () =>
             {
@@ -641,6 +696,77 @@ public static class FullscreenOptimizations
         }
         catch (Exception ex) { return (false, ex.Message); }
     }
+}
+
+/// <summary>
+/// Per-app graphics preference, the same setting as Settings → System → Display → Graphics: on PCs with two GPUs
+/// (a laptop's integrated + dedicated GPU), Windows otherwise decides which one a game runs on.
+/// </summary>
+public static class GpuPreference
+{
+    public const string Key = @"Software\Microsoft\DirectX\UserGpuPreferences";
+    public const string JournalPrefix = "gpupref:";
+
+    /// <summary>The choice only exists with two or more hardware GPUs.</summary>
+    public static bool HasChoice => SystemInfo.Gpus.Count(g => g.IsSoftware == 0) >= 2;
+
+    /// <summary>The value's other settings (e.g. SwapEffectUpgradeEnable) kept, with GpuPreference=2 added or removed.</summary>
+    public static string Merge(string? existing, bool highPerformance)
+    {
+        var pairs = (existing ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(p => !p.StartsWith("GpuPreference=", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (highPerformance) pairs.Insert(0, "GpuPreference=2");
+        return pairs.Count == 0 ? "" : string.Join(';', pairs) + ";";
+    }
+
+    public static bool IsHighPerformance(string? data) =>
+        (data ?? "").Split(';', StringSplitOptions.TrimEntries).Any(p => p.Equals("GpuPreference=2", StringComparison.OrdinalIgnoreCase));
+
+    public static bool IsHighPerformanceFor(string exePath) => IsHighPerformance(Reg.Read(Hive.HKCU, Key, exePath) as string);
+
+    /// <summary>Sets or clears the high-performance choice for one exe path. Journaled, so History can undo it.</summary>
+    public static (bool, string) Set(string exePath, bool highPerformance)
+    {
+        try
+        {
+            var current = Reg.Read(Hive.HKCU, Key, exePath) as string;
+            if (IsHighPerformance(current) == highPerformance) return (true, "Already set.");
+            var snap = Reg.Capture(Hive.HKCU, Key, exePath);
+            var next = Merge(current, highPerformance);
+            if (next.Length == 0) Reg.DeleteValue(Hive.HKCU, Key, exePath);
+            else Reg.Write(Hive.HKCU, Key, exePath, next, RegistryValueKind.String);
+            var name = Path.GetFileName(exePath);
+            Journal.Add(new ChangeRecord
+            {
+                Kind = ChangeKind.Tweak, Target = JournalPrefix + exePath, Snapshots = [snap],
+                Title = highPerformance ? $"High-performance GPU chosen for {name}" : $"GPU choice for {name} handed back to Windows",
+                Detail = "Per-app setting, same as Settings → System → Display → Graphics.",
+            });
+            return (true, highPerformance ? $"{name} will run on the high-performance GPU from its next start." : $"Windows decides the GPU for {name} again.");
+        }
+        catch (Exception ex) { return (false, ex.Message); }
+    }
+
+    /// <summary>Full path of a running process, also for anti-cheat-protected games (limited query rights only).</summary>
+    public static string? ProcessPath(int pid)
+    {
+        var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var sb = new System.Text.StringBuilder(1024);
+            int size = sb.Capacity;
+            return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString() : null;
+        }
+        finally { CloseHandle(h); }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr h);
 }
 
 // ═══════════════════════════════════════════════════════════════ Reports

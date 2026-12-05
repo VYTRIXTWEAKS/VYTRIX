@@ -649,7 +649,7 @@ public partial class MainWindow : Window
         q = q.Trim();
         if (q.Length < 2) return [];
         bool M(string s) => s.Contains(q, StringComparison.OrdinalIgnoreCase);
-        // Each kind gets its own share of the 12 results, so 115 tweaks can't crowd out pages, profiles and Help.
+        // Each kind gets its own share of the 12 results, so 100+ tweaks can't crowd out pages, profiles and Help.
         var pages = _nav.Where(n => M(n.Label) || M(n.Keywords))
             .Select(n => new SearchHit(n.Label, "Page", n.Icon, () => Navigate(n.Key))).Take(4).ToList();
         var help = HelpContent.Topics.Where(t => M(t.Title) || M(t.Keywords) || M(t.Summary))

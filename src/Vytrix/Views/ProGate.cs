@@ -21,7 +21,7 @@ public static class ProGate
 
         var sp = new StackPanel();
         sp.Children.Add(new TextBlock { Text = $"{tool} is a VYTRIX Pro tool", Style = Ui.Style("H2"), FontSize = 17 });
-        sp.Children.Add(new TextBlock { Text = $"VYTRIX Pro is {ProConfig.Price} and unlocks {string.Join(", ", Pro.Tools)}. All 115 tweaks stay free. Cancel any time.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
+        sp.Children.Add(new TextBlock { Text = $"VYTRIX Pro is {ProConfig.Price} and unlocks {string.Join(", ", Pro.Tools)}. All {TweakCatalog.All.Count} tweaks stay free. Cancel any time.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
         var get = new Button { Content = $"Get VYTRIX Pro · {ProConfig.Price}", Style = Ui.Style("Primary"), HorizontalAlignment = HorizontalAlignment.Left };
         get.Click += (_, _) => shell.Navigate("account");
         sp.Children.Add(get);

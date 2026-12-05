@@ -286,6 +286,19 @@ public sealed class GamingPage : PageBase
             ToolTip = "When the game starts from its launcher or a website, VYTRIX applies this profile within about 10 seconds and puts the power plan back when the game closes.",
         };
         body.Children.Add(perf); body.Children.Add(prio); body.Children.Add(auto);
+        CheckBox? gpu = null;
+        if (GpuPreference.HasChoice)
+        {
+            gpu = new CheckBox
+            {
+                Content = "Run the game on the high-performance GPU", IsChecked = gp.HighPerformanceGpu, Margin = new Thickness(0, 8, 0, 0),
+                ToolTip = (preset is not null
+                    ? $"Same as Settings → Display → Graphics. VYTRIX learns where {preset.Name} is installed the first time it runs, so it takes effect from the next start."
+                    : "Same as Settings → Display → Graphics. Takes effect the next time the game starts.")
+                    + " This PC has more than one GPU, and Windows sometimes picks the slower one.",
+            };
+            body.Children.Add(gpu);
+        }
         if (preset is null)
         {
             bool fsoNow = File.Exists(gp.ExePath) && FullscreenOptimizations.IsDisabled(gp.ExePath);
@@ -319,6 +332,11 @@ public sealed class GamingPage : PageBase
         gp.AutoApply = auto.IsChecked == true;
         gp.CloseApps = checks.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Content).ToList();
         GameProfiles.Save(gp);
+        if (gpu is not null && (gpu.IsChecked == true || gp.HighPerformanceGpu))
+        {
+            gp.HighPerformanceGpu = gpu.IsChecked == true;
+            GameProfiles.SyncGpu(gp);
+        }
         if (fso is not null && (fso.IsChecked == true) != FullscreenOptimizations.IsDisabled(gp.ExePath))
         {
             var r = FullscreenOptimizations.Set(gp.ExePath, fso.IsChecked == true);

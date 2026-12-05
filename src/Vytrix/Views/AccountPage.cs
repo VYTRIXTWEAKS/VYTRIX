@@ -159,7 +159,7 @@ public sealed class AccountPage : PageBase
         }
         else
         {
-            pro.Children.Add(new TextBlock { Text = $"Unlock {string.Join(", ", Pro.Tools)} for {ProConfig.Price}. All 115 tweaks stay free. Cancel any time; Pro lasts until the end of the period you paid for.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            pro.Children.Add(new TextBlock { Text = $"Unlock {string.Join(", ", Pro.Tools)} for {ProConfig.Price}. All {TweakCatalog.All.Count} tweaks stay free. Cancel any time; Pro lasts until the end of the period you paid for.", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
             var buy = new Button { Content = $"Get VYTRIX Pro · {ProConfig.Price}", Style = Ui.Style("Primary"), HorizontalAlignment = HorizontalAlignment.Left };
             buy.Click += (_, _) => { if (Pro.OpenCheckout()) Shell.Toast("Finish the checkout in your browser. Pro switches on here within a minute after paying.", ToastKind.Info); };
             var check = new Button { Content = "I've paid, check again", Style = Ui.Style("Ghost"), Margin = new Thickness(8, 0, 0, 0) };

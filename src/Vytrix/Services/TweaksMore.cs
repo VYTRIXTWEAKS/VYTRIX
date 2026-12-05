@@ -1,3 +1,4 @@
+using System.IO;
 using Vytrix.Core;
 using Vytrix.Native;
 
@@ -23,11 +24,13 @@ public static partial class TweakCatalog
         "input.numlock" or "input.hovertime" or "input.narratorkey" or "input.altshift" => TweakComponent.Input,
         "vfx.darkmode" or "vfx.wallpaper" or "vfx.scrollbars" or "vfx.signinblur" or "win.snapassist" or "win.snapflyout" or "win.snapbar" => TweakComponent.Display,
         "privacy.location" or "privacy.appdiag" or "privacy.lockscreen" or "privacy.recall" or "privacy.sharedevices" or "privacy.wer"
-            or "privacy.typinginsights" or "privacy.voiceactivation" or "privacy.searchhighlights" => TweakComponent.Privacy,
+            or "privacy.typinginsights" or "privacy.voiceactivation" or "privacy.searchhighlights"
+            or "privacy.apptelemetry" or "privacy.pwshtelemetry" => TweakComponent.Privacy,
         "win.taskbarleft" or "win.hidesearch" or "win.clockseconds" or "win.recentfiles" or "win.quickaccess" or "win.fullpath" or "win.compactview"
             or "win.syncads" or "win.welcome" or "win.finishsetup" or "win.accountnotif" or "win.verbosestatus" or "win.autoendtasks"
             or "win.badges" or "win.flashing" or "win.clipboard" or "win.copydetails" or "win.startpins" or "win.suggestednotif"
-            or "startup.edgeboost" or "win.taskbarcombine" or "win.navexpand" or "win.separateprocess" or "win.restorefolders" => TweakComponent.System,
+            or "startup.edgeboost" or "win.taskbarcombine" or "win.navexpand" or "win.separateprocess" or "win.restorefolders"
+            or "win.folderdiscovery" or "startup.chromebg" or "win.edgeextras" or "win.bsoddetails" => TweakComponent.System,
         _ when id.StartsWith("net.", StringComparison.Ordinal) => TweakComponent.Network,
         _ => null,
     };
@@ -524,7 +527,91 @@ public static partial class TweakCatalog
             RequiresAdmin = true,
             Ops = [RegOp.DWord(Hive.HKLM, @"SYSTEM\Maps", "AutoUpdateEnabled", 0, 1)],
         },
+
+        // ───────────────────────────── Added in 2.6
+        new()
+        {
+            Id = "win.folderdiscovery", Name = "Stop File Explorer guessing folder types", Category = TweakCategory.Windows,
+            Description = "Explorer stops scanning a folder's files to decide whether to show it as Pictures, Music or Videos.",
+            ExpectedEffect = "Big folders like Downloads open faster and keep the same layout instead of switching to a photo or music view. Folders you set a type for yourself keep it.",
+            Explanation = "Sets FolderType=NotSpecified on Explorer's AllFolders template. Without it, Explorer reads the files in each new folder to pick a template (automatic folder type discovery), which can make large folders slow to open. Turning this off deletes the value.",
+            AppliesAfter = "Explorer restart",
+            Ops = [RegOp.Str(Hive.HKCU, @"Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell", "FolderType", "NotSpecified", null)],
+        },
+        new()
+        {
+            Id = "startup.chromebg", Name = "Stop Google Chrome running in the background", Category = TweakCategory.Startup,
+            Description = "Chrome closes fully when you close its last window instead of staying in the system tray.",
+            ExpectedEffect = "Frees the memory Chrome and its extensions use after you close it. Chrome apps and extensions can't send notifications while Chrome is closed.",
+            Explanation = "Sets Google's documented Chrome policy BackgroundModeEnabled=0, the same as turning off Settings → System → \"Continue running background apps when Google Chrome is closed\" but in a way Chrome can't turn back on. Chrome shows \"Managed by your organization\" while a policy is set.",
+            RequiresAdmin = true,
+            SupportCheck = () => AppInstalled("chrome.exe") ? null : "Google Chrome isn't installed.",
+            Ops = [RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 0, null)],
+        },
+        new()
+        {
+            Id = "win.edgeextras", Name = "Turn off Edge's shopping assistant and sidebar", Category = TweakCategory.Windows,
+            Description = "Edge stops popping up coupons and price comparisons on shopping sites, and hides the sidebar on the right.",
+            ExpectedEffect = "Fewer pop-ups and a less cluttered Edge. Edge no longer sends the shopping pages you visit to Microsoft to look for deals.",
+            Explanation = "Sets Microsoft's documented Edge policies EdgeShoppingAssistantEnabled=0 and HubsSidebarEnabled=0. Edge shows \"Your browser is managed by your organization\" while these policies are set.",
+            RequiresAdmin = true, AppliesAfter = "Restart Edge",
+            Ops =
+            [
+                RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Edge", "EdgeShoppingAssistantEnabled", 0, null),
+                RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled", 0, null),
+            ],
+        },
+        new()
+        {
+            Id = "privacy.apptelemetry", Name = "Turn off app usage telemetry and inventory", Category = TweakCategory.Privacy,
+            Description = "Windows stops tracking how you use apps and stops sending a list of your installed apps and drivers to Microsoft.",
+            ExpectedEffect = "Less data about your apps leaves your PC, and two background collectors stop running. Compatibility fixes for old apps keep working.",
+            Explanation = "Sets two documented Group Policy settings: \"Turn off Application Telemetry\" (AITEnable=0) and \"Turn off Inventory Collector\" (DisableInventory=1). Neither touches Windows Update, Defender or any security feature.",
+            Risk = Risk.Moderate, RequiresAdmin = true,
+            Ops =
+            [
+                RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0, null),
+                RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory", 1, null),
+            ],
+        },
+        new()
+        {
+            Id = "privacy.pwshtelemetry", Name = "Turn off PowerShell 7 telemetry", Category = TweakCategory.Privacy,
+            Description = "PowerShell 7 stops sending usage data to Microsoft each time it starts.",
+            ExpectedEffect = "No PowerShell usage data leaves your PC. PowerShell works exactly the same.",
+            Explanation = "Sets the system environment variable POWERSHELL_TELEMETRY_OPTOUT=1, the opt-out Microsoft documents for PowerShell 7. Windows PowerShell 5.1 sends no telemetry and isn't affected. PowerShell windows that are already open keep their old setting until you reopen them.",
+            RequiresAdmin = true,
+            SupportCheck = () => PwshInstalled() ? null : "PowerShell 7 isn't installed.",
+            AfterChange = _ => Win32.BroadcastSettingChange("Environment"),
+            Ops = [RegOp.Str(Hive.HKLM, @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "POWERSHELL_TELEMETRY_OPTOUT", "1", null)],
+        },
+        new()
+        {
+            Id = "win.bsoddetails", Name = "Show technical details on blue screens", Category = TweakCategory.Windows,
+            Description = "If Windows crashes, the blue (or black) error screen also shows the four technical parameters of the stop code.",
+            ExpectedEffect = "When a crash happens, you can photograph the details a forum or support person needs to find the cause. It doesn't change how often crashes happen.",
+            Explanation = "Sets DisplayParameters=1 under CrashControl, the setting Microsoft documents for showing bug check parameters on the stop screen.",
+            RequiresAdmin = true, AppliesAfter = "Restart",
+            Ops = [RegOp.DWord(Hive.HKLM, @"SYSTEM\CurrentControlSet\Control\CrashControl", "DisplayParameters", 1, null)],
+        },
     ];
+
+    private const string AppPaths = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\";
+
+    /// <summary>True when an app registers itself under App Paths (how Win+R finds it), for this user or the machine.</summary>
+    private static bool AppInstalled(string exe) => Reg.KeyExists(Hive.HKLM, AppPaths + exe) || Reg.KeyExists(Hive.HKCU, AppPaths + exe);
+
+    private static bool PwshInstalled()
+    {
+        if (AppInstalled("pwsh.exe")) return true;
+        try
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell");
+            if (Directory.Exists(root) && Directory.EnumerateFiles(root, "pwsh.exe", SearchOption.AllDirectories).Any()) return true;
+        }
+        catch (Exception) { }
+        return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\pwsh.exe"));
+    }
 }
 
 public static partial class TweakCatalog
