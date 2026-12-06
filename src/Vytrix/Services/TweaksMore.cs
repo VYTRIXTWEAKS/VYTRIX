@@ -18,7 +18,8 @@ public static partial class TweakCatalog
 
     private static TweakComponent? MoreComponentOf(string id) => id switch
     {
-        "cpu.coreparking" or "cpu.epp" or "cpu.timerres" => TweakComponent.Cpu,
+        "cpu.coreparking" or "cpu.epp" or "cpu.timerres" or "cpu.fullspeed" => TweakComponent.Cpu,
+        "win.widgets" or "perf.fth" => TweakComponent.System,
         "gpu.tdrdelay" or "gpu.autohdr" => TweakComponent.Gpu,
         "net.llmnr" or "net.mapsupdate" => TweakComponent.Network,
         "input.numlock" or "input.hovertime" or "input.narratorkey" or "input.altshift" => TweakComponent.Input,
@@ -618,7 +619,70 @@ public static partial class TweakCatalog
             SupportCheck = () => !PowerCaps.HasBattery ? "This PC has no battery." : !PowerCaps.ModernStandby ? "This PC uses classic sleep (S3), which already turns the network off while asleep." : null,
             Ops = [RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9", "DCSettingIndex", 0, null)],
         },
+
+        // ───────────────────────────── Performance (2.6)
+        new()
+        {
+            Id = "cpu.fullspeed", Name = "Remove CPU speed caps when plugged in", Category = TweakCategory.Power,
+            Description = "Makes sure the active power plan lets the processor reach 100% and use turbo boost on AC power.",
+            ExpectedEffect = "If a power plan, an OEM tool or a \"lower your temps\" trick capped the CPU (maximum processor state below 100%, or boost turned off), games and apps get their full clock speed back. That cap often costs 20–40% of CPU performance. If nothing was capped, this changes nothing and shows as already on.",
+            Explanation = "Checks two documented processor settings on the active plan for plugged-in use: \"Maximum processor state\" (PROCTHROTTLEMAX) is raised to 100%, and \"Processor performance boost mode\" (PERFBOOSTMODE), only if it is Disabled, is set to Aggressive, the Windows default. Turning this off restores the previous values, so a cap you set on purpose (to keep a laptop cool, say) comes back.",
+            Risk = Risk.Moderate, Compatibility = "Windows 10 and 11. Battery behaviour is unchanged.",
+            ChangesText = "Active power plan → Processor power management → Maximum processor state (plugged in) = 100%, and boost mode (plugged in) = Aggressive if it was Disabled",
+            CustomState = () => CpuCaps() is ({ } max, var boost) ? max >= 100 && boost is not 0 : null,
+            CustomApply = () => FullSpeedAsync(true),
+            CustomRevert = () => FullSpeedAsync(false),
+        },
+        new()
+        {
+            Id = "win.widgets", Name = "Turn off Widgets", Category = TweakCategory.Performance,
+            Description = "Removes the Widgets board (news, weather, stocks) and stops its background processes.",
+            ExpectedEffect = "Widgets.exe, the Widgets service and the WebView2 browser processes behind them no longer run. Once started (at sign-in or the first hover over the weather button) they usually hold 100–300 MB of RAM and refresh news in the background. The taskbar weather button and Win+W go away.",
+            Explanation = "Sets Microsoft's documented Group Policy \"Allow widgets\" to Disabled (AllowNewsAndInterests=0). Unlike hiding the taskbar button, this stops Widgets from running at all. Turning this off removes the policy.",
+            RequiresAdmin = true, AppliesAfter = "Sign out", MinBuild = 22000, Compatibility = "Windows 11.",
+            Ops = [RegOp.DWord(Hive.HKLM, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0, null)],
+        },
+        new()
+        {
+            Id = "perf.fth", Name = "Don't slow down apps after they crash", Category = TweakCategory.Performance,
+            Description = "Turns off the Fault Tolerant Heap, which Windows applies to apps that crash repeatedly.",
+            ExpectedEffect = "When an app or game crashes 3 times within an hour, Windows quietly switches it to the Fault Tolerant Heap for good, which makes its memory handling slower. With this off, crash-prone games (often modded ones) keep their normal speed. An app with a memory bug that the heap was covering for may crash more often.",
+            Explanation = "Sets Enabled=0 under HKLM\\Software\\Microsoft\\FTH, the switch Microsoft's Fault Tolerant Heap documentation describes. It takes effect for every app after a restart, including ones it already applies to. Turning this off sets Enabled back to 1.",
+            Risk = Risk.Moderate, RequiresAdmin = true, AppliesAfter = "Restart", Compatibility = "Windows 10 and 11.",
+            Ops = [RegOp.DWord(Hive.HKLM, Fth, "Enabled", 0, 1)],
+        },
     ];
+
+    // ───────────────────────────── CPU speed caps
+
+    private const string ProcThrottleMax = "bc5038f7-23e0-4960-96da-33abaf5935ec";   // Maximum processor state
+    private const string PerfBoostMode = "be337238-0d82-4146-a960-4f3749d470c7";     // Processor performance boost mode
+    public const string Fth = @"SOFTWARE\Microsoft\FTH";
+
+    /// <summary>The active plan's plugged-in maximum processor state (%) and boost mode (0 = Disabled), or nulls if unreadable.</summary>
+    public static (uint? MaxState, uint? BoostMode) CpuCaps() => (ReadAc(SubProcessor, ProcThrottleMax), ReadAc(SubProcessor, PerfBoostMode));
+
+    /// <summary>Lifts only the caps that are actually set, and on revert restores only what VYTRIX changed.</summary>
+    private static async Task<(bool, string)> FullSpeedAsync(bool on)
+    {
+        var done = new List<string>();
+        foreach (var (key, setting, target, label) in new[]
+        {
+            ("cpu.fullspeed.max", ProcThrottleMax, 100u, "Maximum processor state (plugged in)"),
+            ("cpu.fullspeed.boost", PerfBoostMode, 2u, "Processor boost mode (plugged in)"),
+        })
+        {
+            bool needed = on
+                ? ReadAc(SubProcessor, setting) is { } v && (setting == ProcThrottleMax ? v < 100 : v == 0)
+                : Journal.All.Any(r => r.Target == key + ":raw" && !r.RolledBack);
+            if (!needed) continue;
+            var (ok, msg) = await SetAcPower(key, SubProcessor, setting, target, on, target, label);
+            if (!ok) return (false, msg);
+            done.Add(msg);
+        }
+        if (done.Count == 0) return (true, on ? "Nothing was capped: the CPU can already run at full speed when plugged in." : "Nothing to restore: VYTRIX hadn't changed these settings.");
+        return (true, string.Join(" ", done));
+    }
 
     private const string AppPaths = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\";
 
@@ -658,6 +722,19 @@ public static class PowerCaps
 
     public static bool HasBattery => Caps.Value is { } b && b[30] != 0 && b[31] == 0;
     public static bool ModernStandby => Caps.Value is { } b && b[20] != 0;
+
+    /// <summary>True on mains power (or when Windows can't say). ACLineStatus: 0 = battery, 1 = mains, 255 = unknown.</summary>
+    public static bool OnAc
+    {
+        get
+        {
+            var s = new byte[12];   // SYSTEM_POWER_STATUS
+            return !GetSystemPowerStatus(s) || s[0] != 0;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GetSystemPowerStatus([System.Runtime.InteropServices.Out] byte[] status);
 
     [System.Runtime.InteropServices.DllImport("powrprof.dll")]
     private static extern bool GetPwrCapabilities([System.Runtime.InteropServices.Out] byte[] caps);

@@ -34,6 +34,7 @@ public static class Advisor
             Safe(() => more.AddRange(NetworkChecks()));
             Safe(() => more.AddRange(StorageChecks()));
             Safe(() => more.AddRange(DriverChecks()));
+            Safe(() => more.AddRange(PerformanceChecks()));
             return more;
         }));
         list.AddRange(await WifiChecksAsync());
@@ -345,6 +346,87 @@ public static class Advisor
                 [$"Download the latest driver from {d.Vendor}'s website or app, and install it."],
                 d.DownloadUrl.Length > 0 ? SuggestionAction.Uri : SuggestionAction.None, d.DownloadUrl, "Get the driver"));
         return list;
+    }
+
+    // ───────────────────────── Hidden performance caps
+
+    public const string BestEfficiencyOverlay = "961cc777-2547-4f9d-8174-7d86181b8a7a";   // Settings → Power mode → Best power efficiency
+    private const string FileSystemKey = @"SYSTEM\CurrentControlSet\Control\FileSystem";
+
+    public static List<Suggestion> PerformanceChecks()
+    {
+        var list = new List<Suggestion>();
+        var plan = PowerService.Active;
+        Safe(() =>
+        {
+            var (max, boost) = TweakCatalog.CpuCaps();
+            if (CpuCapCheck(max, boost, plan?.Name) is { } s) list.Add(s);
+        });
+        Safe(() =>
+        {
+            if (!PowerCaps.OnAc || plan is null) return;
+            if (plan.Guid.Equals(PowerService.PowerSaver, StringComparison.OrdinalIgnoreCase))
+                list.Add(new("power.saverplan", "Power", SuggestionLevel.Recommended, "Switch off the Power saver plan while plugged in",
+                    "The active power plan is Power saver, and this PC is on mains power.",
+                    "Power saver lowers the processor's top speed and turns parts of the PC off sooner. That suits a laptop on battery; plugged in, it only makes games and apps slower.",
+                    ["In Power Options, choose Balanced (or High performance)."],
+                    SuggestionAction.Uri, "powercfg.cpl", "Open Power Options"));
+            else if (plan.Guid.Equals(PowerService.Balanced, StringComparison.OrdinalIgnoreCase)
+                     && Reg.Read(Hive.HKLM, @"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes", "ActiveOverlayAcPowerScheme") is string o
+                     && o.Equals(BestEfficiencyOverlay, StringComparison.OrdinalIgnoreCase))
+                list.Add(new("power.efficiencymode", "Power", SuggestionLevel.Recommended, "Change the power mode from Best power efficiency",
+                    "Settings → Power mode is set to \"Best power efficiency\" for when the PC is plugged in.",
+                    "That mode caps the processor's speed to save energy, even on mains power. Balanced is Windows' default; \"Best performance\" is faster again but runs warmer.",
+                    ["In Settings → System → Power & battery, set Power mode (plugged in) to Balanced or Best performance."],
+                    SuggestionAction.Uri, "ms-settings:powersleep", "Open Power settings"));
+        });
+        Safe(() =>
+        {
+            if (Reg.Read(Hive.HKLM, FileSystemKey, "DisableDeleteNotification") is not 1) return;
+            using var pd = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT MediaType FROM MSFT_PhysicalDisk WHERE MediaType = 4");
+            if (pd.Get().Count == 0) return;
+            list.Add(new("storage.trimoff", "Storage", SuggestionLevel.Important, "Turn TRIM back on",
+                "TRIM is turned off for NTFS drives, and this PC has an SSD.",
+                "TRIM tells an SSD which blocks are free. Without it the drive has to clear old data while it writes, so it gets slower as it fills up and wears faster. Some optimizer tools switch it off by mistake.",
+                ["Right-click Start and open Terminal (Admin).", "Run: fsutil behavior set DisableDeleteNotify 0", "Then open Optimize Drives and click Optimize on each SSD once, so the space freed meanwhile is trimmed."],
+                SuggestionAction.Uri, "dfrgui.exe", "Open Optimize Drives"));
+        });
+        Safe(() =>
+        {
+            if (Reg.Read(Hive.HKLM, TweakCatalog.Fth, "Enabled") is 0) return;
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(TweakCatalog.Fth + @"\State");
+            if (FthCheck(key?.GetValueNames() ?? []) is { } s) list.Add(s);
+        });
+        return list;
+    }
+
+    /// <summary>A processor capped below 100% or with boost off on mains power.</summary>
+    public static Suggestion? CpuCapCheck(uint? maxState, uint? boostMode, string? planName)
+    {
+        var what = new List<string>();
+        if (maxState is { } m && m < 100) what.Add($"the maximum processor state is {m}%");
+        if (boostMode is 0) what.Add("processor boost is turned off");
+        if (what.Count == 0) return null;
+        return new("cpu.capped", "CPU", SuggestionLevel.Important, "Your CPU is held below full speed",
+            $"On the {planName ?? "active"} power plan, when plugged in, {string.Join(" and ", what)}.",
+            "Either one keeps the processor off its boost clocks. It's a common trick for lower temperatures, and it often costs 20–40% of CPU performance in games and apps.",
+            ["Turn on \"Remove CPU speed caps when plugged in\" in Tweaks. It changes only the capped settings, and turning it off puts them back.",
+             "If you capped it on purpose to keep a laptop cool or quiet, you can ignore this."],
+            SuggestionAction.Tweak, "cpu.fullspeed", "Show the tweak");
+    }
+
+    /// <summary>Apps Windows has switched to the slower Fault Tolerant Heap after repeated crashes.</summary>
+    public static Suggestion? FthCheck(IReadOnlyList<string> apps)
+    {
+        var names = apps.Select(a => System.IO.Path.GetFileName(a.TrimEnd('\\'))).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (names.Count == 0) return null;
+        string shown = names.Count <= 4 ? string.Join(", ", names) : $"{string.Join(", ", names.Take(4))} and {names.Count - 4} more";
+        return new("apps.fth", "Apps", SuggestionLevel.Recommended, names.Count == 1 ? "Windows is slowing down an app that crashed" : $"Windows is slowing down {names.Count} apps that crashed",
+            $"After repeated crashes, the Fault Tolerant Heap was applied to: {shown}.",
+            "The Fault Tolerant Heap keeps a crash-prone app running by handling its memory more carefully, which makes it slower. It stays on for that app even after the problem is fixed, for example after an update or removing a broken mod.",
+            ["To give them their normal speed back, open Terminal (Admin) and run: rundll32.exe fthsvc.dll,FthSysprepSpecialize",
+             "If an app keeps crashing, update or reinstall it. To stop Windows doing this at all, turn on \"Don't slow down apps after they crash\" in Tweaks."],
+            SuggestionAction.Tweak, "perf.fth", "Show the tweak");
     }
 
     private static void Safe(Action a) { try { a(); } catch (Exception ex) { Log.Info("advisor", $"Check failed: {ex.GetType().Name}"); } }

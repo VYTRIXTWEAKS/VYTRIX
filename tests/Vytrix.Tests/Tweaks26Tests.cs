@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Vytrix.Tests;
 
-/// <summary>The 2.6 additions: six tweaks, the per-game GPU choice and the scheduled drive optimization check.</summary>
+/// <summary>The 2.6 additions: new tweaks, the per-game GPU choice and the scheduled drive optimization check.</summary>
 public class Tweaks26Tests
 {
     [Theory]
@@ -15,13 +15,16 @@ public class Tweaks26Tests
     [InlineData("win.bsoddetails")]
     [InlineData("win.batterypercent")]
     [InlineData("net.standbybattery")]
+    [InlineData("cpu.fullspeed")]
+    [InlineData("win.widgets")]
+    [InlineData("perf.fth")]
     public void New_tweaks_are_in_the_catalog_with_a_component(string id)
     {
         var t = TweakCatalog.ById(id);
         Assert.NotNull(t);
         Assert.True(TweakCatalog.HasComponent(id));
         Assert.True(TweakCatalog.IsNew(t!));
-        Assert.NotEmpty(t!.Ops);
+        Assert.True(t!.Ops.Count > 0 || t.CustomApply is not null);
     }
 
     [Fact]
@@ -94,4 +97,43 @@ public class LaptopTweakTests
         int batteries = s.Get().Count;
         if (batteries == 0) Assert.False(PowerCaps.HasBattery);
     }
+}
+
+public class PerformanceCheckTests
+{
+    [Fact]
+    public void New_tweaks_that_need_custom_code_have_it()
+    {
+        var t = TweakCatalog.ById("cpu.fullspeed")!;
+        Assert.NotNull(t.CustomState);
+        Assert.NotNull(t.CustomApply);
+        Assert.NotNull(t.CustomRevert);
+    }
+
+    [Theory]
+    [InlineData(100u, 2u, false)]
+    [InlineData(100u, 4u, false)]   // Efficient Aggressive still boosts
+    [InlineData(null, null, false)] // unreadable: say nothing
+    [InlineData(99u, 2u, true)]     // the classic "turn off turbo" trick
+    [InlineData(100u, 0u, true)]
+    public void Cpu_caps_are_flagged_only_when_set(uint? max, uint? boost, bool flagged)
+    {
+        var s = Advisor.CpuCapCheck(max, boost, "Balanced");
+        Assert.Equal(flagged, s is not null);
+        if (s is not null) Assert.Equal("cpu.fullspeed", s.Target);
+    }
+
+    [Fact]
+    public void Apps_under_the_fault_tolerant_heap_are_named()
+    {
+        Assert.Null(Advisor.FthCheck([]));
+        var one = Advisor.FthCheck([@"C:\Games\Skyrim\SkyrimSE.exe"])!;
+        Assert.Contains("SkyrimSE.exe", one.Finding);
+        Assert.Equal("perf.fth", one.Target);
+        var many = Advisor.FthCheck([@"C:\a\1.exe", @"C:\a\2.exe", @"C:\a\3.exe", @"C:\a\4.exe", @"C:\a\5.exe", @"C:\b\1.exe"])!;
+        Assert.Contains("and 1 more", many.Finding);   // 1.exe is counted once
+    }
+
+    [Fact]
+    public void Performance_checks_never_throw() => Advisor.PerformanceChecks();
 }
