@@ -135,7 +135,7 @@ public static class Reg
     }
 }
 
-public enum ChangeKind { Tweak, Service, Startup, Dns, PowerPlan, FullscreenOptimization, Cleanup, Profile }
+public enum ChangeKind { Tweak, Service, Startup, Dns, PowerPlan, FullscreenOptimization, Cleanup, Profile, Doctor, AppRemoval, GameSettings }
 
 public sealed class ChangeRecord
 {
@@ -318,6 +318,8 @@ public sealed class AppSettings
     public string WhatsNewSeen { get; set; } = "";
     /// <summary>Re-check applied settings every 15 minutes and say when something changed them back.</summary>
     public bool DriftGuard { get; set; } = true;
+    /// <summary>While a game runs, lower the priority of background apps that hog the CPU, and restore it after (Pro).</summary>
+    public bool BackgroundCalm { get; set; }
     /// <summary>Save a daily snapshot of drivers, updates, apps, services, startup and settings (Time Machine).</summary>
     public bool TimeMachine { get; set; } = true;
     /// <summary>Record game sessions in the background and write a report card when a game closes (Pro).</summary>

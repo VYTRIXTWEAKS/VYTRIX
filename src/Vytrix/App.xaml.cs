@@ -194,6 +194,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        BackgroundCalm.End();
         Telemetry.Instance.Stop();
         try { VxNative.vx_shutdown(); } catch { }
         Log.Info("app", "VYTRIX exited.");

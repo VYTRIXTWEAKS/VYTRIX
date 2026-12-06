@@ -38,9 +38,11 @@ public partial class MainWindow : Window
             new("memory", "Memory", "IcoMemory", () => new MemoryPage(), "ram commit processes usage"),
             new("storage", "Storage", "IcoStorage", () => new StoragePage(), "temp cleanup disk folders recycle bin"),
             new("tweaks", "Tweaks", "IcoTweaks", () => new TweaksPage(), "tweak library privacy visual effects registry"),
+            new("doctor", "Tweak Doctor", "IcoShield", () => new TweakDoctorPage(), "tweak doctor other optimizer leftovers broken tweaks fix defaults repair spectre meltdown time sync search hpet bcdedit"),
             new("startup", "Startup", "IcoStartup", () => new StartupPage(), "startup apps boot"),
             new("restore", "Restore Center", "IcoRestore", () => new RestorePage(), "rollback undo restore point backup log journal"),
             new("timemachine", "Time Machine", "IcoClock", () => new TimeMachinePage(), "time machine what changed snapshot compare drivers updates since last week slower history"),
+            new("repair", "Windows Repair", "IcoRestore", () => new RepairPage(), "repair sfc scannow dism restorehealth corrupt system files fix windows broken crashes"),
             new("drift", "Drift Guard", "IcoShield", () => new DriftGuardPage(), "drift guard changed back reverted settings windows update reset watch"),
             new("sessions", "Session Reports", "IcoList", () => new SessionReportsPage(), "session report game fps 1% lows stutters report card played history"),
             new("recorder", "Flight Recorder", "IcoClock", () => new FlightRecorderPage(), "flight recorder stutter hotkey lag spike what caused cause"),
@@ -52,6 +54,7 @@ public partial class MainWindow : Window
             new("hardware", "Hardware", "IcoHardware", () => new HardwarePage(), "cpu gpu motherboard bios ram disk specs"),
             new("firmware", "BIOS & Firmware", "IcoBolt", () => new FirmwarePage(), "bios uefi firmware xmp expo docp ram speed dual channel resizable bar rebar sam secure boot virtualization svm vt-x csm restart to bios"),
             new("apps", "Installed Apps", "IcoApps", () => new AppsPage(), "uninstall programs software"),
+            new("builtin", "Built-in apps", "IcoApps", () => new BuiltInAppsPage(), "bloatware debloat preinstalled built-in store apps remove clipchamp news solitaire cortana teams outlook copilot"),
             new("services", "Services", "IcoServices", () => new ServicesPage(), "windows services startup type"),
             new("benchmark", "Benchmark", "IcoBenchmark", () => new BenchmarkPage(), "winsat score disk memory cpu speed test"),
             new("settings", "Settings", "IcoSettings", () => new SettingsPage(), "theme accent updates report export"),
@@ -151,6 +154,7 @@ public partial class MainWindow : Window
         await Pro.RefreshAsync();
         GameProfiles.StartAutoApply();   // before the watcher, so a game that's already running is caught
         GameWatcher.Start(Dispatcher);
+        BackgroundCalm.Start(Dispatcher);
         GameSessions.SetEnabled(Settings.Current.SessionReports && Pro.Allowed);
         FlightRecorder.SetEnabled(Settings.Current.FlightRecorder && Pro.Allowed);
         void OnReport(SessionReport r) => Dispatcher.BeginInvoke(() => Toast(r.HadFrames
@@ -488,9 +492,9 @@ public partial class MainWindow : Window
     private static readonly NavGroup[] Groups =
     [
         new("group.hardware", "Hardware", "IcoHardware", ["hardware", "firmware", "interrupts", "benchmark"]),
-        new("group.apps", "Apps & services", "IcoApps", ["apps", "startup", "services"]),
-        new("group.tweaks", "Tweaks", "IcoTweaks", ["tweaks", "prooflab"]),
-        new("group.restore", "Restore Center", "IcoRestore", ["restore", "timemachine", "drift"]),
+        new("group.apps", "Apps & services", "IcoApps", ["apps", "builtin", "startup", "services"]),
+        new("group.tweaks", "Tweaks", "IcoTweaks", ["tweaks", "doctor", "prooflab"]),
+        new("group.restore", "Restore Center", "IcoRestore", ["restore", "timemachine", "drift", "repair"]),
         new("group.network", "Network", "IcoNetwork", ["network", "netlab"]),
         new("group.gaming", "Gaming", "IcoGaming", ["gaming", "sessions", "recorder", "latency", "throttle"]),
     ];

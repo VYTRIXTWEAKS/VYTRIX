@@ -46,7 +46,7 @@ public static class Pro
     public static DateTime? CheckedAt { get; private set; }
     public static event Action? Changed;
 
-    public static readonly string[] Tools = ["Proof Lab", "Stutter Flight Recorder", "Game Session Reports", "Driver Latency Detective", "Throttle Detective", "Network Lab"];
+    public static readonly string[] Tools = ["Proof Lab", "Stutter Flight Recorder", "Game Session Reports", "Driver Latency Detective", "Throttle Detective", "Network Lab", "Background Calm"];
 
     /// <summary>Whether the Pro tools can be used now: always before the membership launches, otherwise with an active subscription.</summary>
     public static bool Allowed => !ProConfig.Live || Status?.Active == true;

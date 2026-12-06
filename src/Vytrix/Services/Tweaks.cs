@@ -322,6 +322,10 @@ public static class TweakEngine
             {
                 case ChangeKind.Dns:
                     return await NetworkService.RollbackDnsAsync(r);
+                case ChangeKind.GameSettings:
+                    return await GameSettings.RollbackAsync(r);
+                case ChangeKind.Doctor:
+                    return await TweakDoctor.RollbackAsync(r);
                 case ChangeKind.PowerPlan:
                     if (r.Extra.TryGetValue("previous", out var prev) && VxNative.vx_set_power_scheme(prev) == 1)
                     {

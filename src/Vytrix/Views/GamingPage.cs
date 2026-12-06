@@ -17,6 +17,91 @@ public sealed class GamingPage : PageBase
     private readonly StackPanel _games = new();
     private readonly StackPanel _overlays = new();
     private readonly StackPanel _poll = new();
+    private readonly StackPanel _gameCfg = new();
+    private readonly StackPanel _calmLog = new();
+
+    /// <summary>Reads each supported game's own settings file and shows what's worth changing.</summary>
+    private void BuildGameSettings()
+    {
+        _gameCfg.Children.Clear();
+        var games = GameSettings.Detect();
+        if (games.Count == 0)
+        {
+            _gameCfg.Children.Add(Kit.Card(new TextBlock { Text = "VYTRIX can tune Fortnite's and Roblox's own graphics settings. Neither is installed for this Windows account (or hasn't been started yet, so it has no settings file).", Style = Ui.Style("Dim"), TextWrapping = TextWrapping.Wrap }, "Game settings"));
+            return;
+        }
+        var grid = Kit.Grid(380, 2);
+        foreach (var g in games) grid.Children.Add(GameCard(g));
+        _gameCfg.Children.Add(grid);
+    }
+
+    private Border GameCard(GameConfig g)
+    {
+        var sp = new StackPanel();
+        var boxes = new List<(CheckBox Box, GameSettingRow Row)>();
+        foreach (var r in g.Rows)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var box = new CheckBox { IsChecked = r.NeedsChange, IsEnabled = r.NeedsChange, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 8, 0) };
+            DockPanel.SetDock(box, Dock.Left);
+            row.Children.Add(box);
+            var t = new StackPanel();
+            t.Children.Add(new TextBlock { Text = r.Label, FontWeight = FontWeights.SemiBold });
+            t.Children.Add(new TextBlock
+            {
+                Text = r.NeedsChange ? $"{r.Current} → {r.Recommended}" : $"{r.Current} ✓",
+                Foreground = Ui.Res(r.NeedsChange ? "WarnBrush" : "GoodBrush"), FontSize = 12.5,
+            });
+            t.Children.Add(new TextBlock { Text = r.Why, Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap });
+            row.Children.Add(t);
+            sp.Children.Add(row);
+            boxes.Add((box, r));
+        }
+        int pending = g.Rows.Count(r => r.NeedsChange);
+        var apply = new Button { Content = pending == 0 ? "All set" : "Apply selected", Style = Ui.Style("Primary"), IsEnabled = pending > 0, Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        apply.Click += async (_, _) =>
+        {
+            if (await Kit.RunAsync(apply, () => GameSettings.ApplyAsync(g, boxes.Where(b => b.Box.IsChecked == true).Select(b => b.Row)))) BuildGameSettings();
+        };
+        sp.Children.Add(apply);
+        sp.Children.Add(new TextBlock { Text = "VYTRIX backs up the settings file first; undo any change in the Restore Center. Close the game before applying.", Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        return Kit.Card(sp, g.Name, pending == 0 ? "Already set up for performance." : $"{pending} setting{(pending == 1 ? "" : "s")} cost FPS or add input lag.");
+    }
+
+    private Border BuildCalm()
+    {
+        bool proOk = Pro.Allowed;
+        var row = new DockPanel();
+        var sw = Kit.Switch(Settings.Current.BackgroundCalm && proOk, "Background Calm");
+        sw.IsEnabled = proOk;
+        DockPanel.SetDock(sw, Dock.Right);
+        sw.Click += (_, _) => { Settings.Current.BackgroundCalm = sw.IsChecked == true; Settings.Save(); BackgroundCalm.SettingChanged(Dispatcher); RenderCalm(); };
+        row.Children.Add(sw);
+        var t = new StackPanel();
+        t.Children.Add(new TextBlock { Text = "Calm busy background apps while I play" + (ProConfig.Live && !proOk ? " (VYTRIX Pro)" : ""), FontWeight = FontWeights.SemiBold });
+        t.Children.Add(new TextBlock
+        {
+            Text = $"When a game is running and the CPU is busy, an app in the background that takes over {BackgroundCalm.AppPercent:0}% of your CPU for {BackgroundCalm.SustainSeconds} seconds (an updater, a browser tab, a sync tool) gets Below normal priority, so your game's threads go first. It gets Normal back once it calms down and always when the game closes. Nothing is ever closed; voice chat, streaming tools, anti-cheat and Windows itself are never touched.",
+            Style = Ui.Style("Muted"), TextWrapping = TextWrapping.Wrap,
+        });
+        row.Children.Add(t);
+        var sp = new StackPanel();
+        sp.Children.Add(row);
+        sp.Children.Add(_calmLog);
+        BackgroundCalm.Changed += _ => Dispatcher.BeginInvoke(RenderCalm);
+        RenderCalm();
+        return Kit.Card(sp);
+    }
+
+    private void RenderCalm()
+    {
+        _calmLog.Children.Clear();
+        var events = BackgroundCalm.Events.Where(e => !e.Restored).Take(6).ToList();
+        if (events.Count == 0) return;
+        _calmLog.Children.Add(new TextBlock { Text = "RECENTLY CALMED", Style = Ui.Style("Label"), Margin = new Thickness(0, 12, 0, 4) });
+        foreach (var e in events)
+            _calmLog.Children.Add(new TextBlock { Text = $"{e.Time:HH:mm} · {e.App} was using {e.CpuPercent:0}% of the CPU during {e.Game}", FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
+    }
     private Button _pollRun = null!;
 
     /// <summary>Counts raw mouse reports for 5 seconds and shows the polling rate with advice.</summary>
@@ -109,6 +194,12 @@ public sealed class GamingPage : PageBase
         _poll.Children.Add(new TextBlock { Text = "Click the button, then move your mouse quickly in circles for 5 seconds. VYTRIX counts the reports your mouse actually sends, so this works with any brand.", Style = Ui.Style("Dim"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
         Body.Children.Add(Kit.Card(_poll, "Mouse polling rate", "How many times a second your mouse reports its position. Measured, not read from a setting.", _pollRun));
 
+        Body.Children.Add(Kit.Section("In-game settings"));
+        Body.Children.Add(_gameCfg);
+
+        Body.Children.Add(Kit.Section("Background Calm"));
+        Body.Children.Add(BuildCalm());
+
         Body.Children.Add(Kit.Section("Graphics"));
         var gg = Kit.Grid(380, 2);
         gg.Children.Add(Kit.Card(_driver, "Graphics driver", "Installed version and age, read from Windows"));
@@ -137,6 +228,7 @@ public sealed class GamingPage : PageBase
     public override void OnShown()
     {
         BuildGpuInfo();
+        BuildGameSettings();
         BuildPlans();
         BuildGames();
         _ = LoadOverlaysAsync();
