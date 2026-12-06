@@ -1,6 +1,6 @@
 # VYTRIX optimization reference
 
-The Tweak Library has 126 tweaks, organised by the part of your PC they act on. Every tweak is a documented Windows setting: a Settings app toggle, a Group Policy, a documented registry value or a power-plan setting. Each entry lists the exact change, its real effect and its risk. All of them can be reversed: turning a tweak off restores the value recorded before VYTRIX changed it.
+The Tweak Library has 129 tweaks, organised by the part of your PC they act on. Every tweak is a documented Windows setting: a Settings app toggle, a Group Policy, a documented registry value or a power-plan setting. Each entry lists the exact change, its real effect and its risk. All of them can be reversed: turning a tweak off restores the value recorded before VYTRIX changed it.
 
 This file is generated from the app's catalogue (`VYTRIX.exe --dump-tweak-docs docs\OPTIMIZATIONS.md`). Tweaks marked *(new in 2.x)* were added in version 2.0.
 
@@ -69,12 +69,15 @@ No tweaks, by design. Windows already uses spare RAM as a cache and frees it ins
 | Faster hover pop-ups *(new in 2.x)* | `HKCU\Control Panel\Mouse\MouseHoverTime = 150 (sign out)` | Tooltips and other hover pop-ups appear after 150 ms instead of 400 ms. | Low |
 | Keep USB devices awake when plugged in | `Active power plan → USB settings → USB selective suspend (plugged in) = Disabled` | Can fix mice, headsets, controllers and USB audio cutting out or lagging after a moment idle. Slightly higher idle power use. | Low |
 | Num Lock on when you sign in *(new in 2.x)* | `HKCU\Control Panel\Keyboard\InitialKeyboardIndicators = 2 (sign out)` | The number pad types numbers straight away, without pressing Num Lock first. | Low |
+| Set pointer speed to the 1:1 notch (6 of 11) *(new in 2.x)* | `HKCU\Control Panel\Mouse\MouseSensitivity = 10` | Every other notch scales the mouse's movement. Faster notches skip pixels, so fine aim gets jumpy, and slower ones throw away movement. At 6 of 11 the cursor follows the sensor exactly, so change your sensitivity with the mouse's DPI instead. Affects the desktop, menus and games that use the Windows cursor; games with raw input ignore this slider. | Low |
 | Shorter key repeat delay | `HKCU\Control Panel\Keyboard\KeyboardDelay = 0` | Faster held-key repeat in text and menus. Games that read keys directly are unaffected. | Low |
 | Turn off Alt+Shift language switching *(new in 2.x)* | `HKCU\Keyboard Layout\Toggle\Hotkey = 3; HKCU\Keyboard Layout\Toggle\Language Hotkey = 3; HKCU\Keyboard Layout\Toggle\Layout Hotkey = 3 (sign out)` | Holding Shift and Alt in games doesn't flip your keyboard to another layout. Win+Space still switches. | Low |
 | Turn off the Filter Keys shortcut | `HKCU\Control Panel\Accessibility\Keyboard Response\Flags = 122 (sign out)` | No pop-up when you hold Shift to sprint or crouch. Filter Keys itself still works if you turn it on in Settings. | Low |
+| Turn off the Mouse Keys shortcut *(new in 2.x)* | `HKCU\Control Panel\Accessibility\MouseKeys\Flags: shortcut bit (4) cleared (sign out)` | No surprise prompt, and the number pad keeps working as keys instead of moving the cursor, when you hit that combination mid-game. Mouse Keys itself still works if you turn it on in Settings. | Low |
 | Turn off the Narrator shortcut *(new in 2.x)* | `HKCU\Software\Microsoft\Narrator\NoRoam\WinEnterLaunchEnabled = 0` | No surprise screen reader talking over your game after an accidental key combo. Narrator still starts from Settings. | Low |
 | Turn off the Sticky Keys shortcut | `HKCU\Control Panel\Accessibility\StickyKeys\Flags = 506 (sign out)` | No more pop-up stealing focus from your game when you tap Shift repeatedly. Sticky Keys itself still works if you turn it on in Settings. | Low |
 | Turn off the Toggle Keys shortcut | `HKCU\Control Panel\Accessibility\ToggleKeys\Flags = 58 (sign out)` | No surprise prompt or beeps from holding Num Lock. Toggle Keys itself still works if you turn it on in Settings. | Low |
+| Turn off the touchpad when a mouse is connected *(new in 2.x)* | `HKCU\Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\LeaveOnWithMouse = 0 (sign out)` | Your palm or wrist brushing the touchpad can't nudge the cursor, click or scroll while you play with a mouse. Unplug the mouse and the touchpad works again. | Low |
 
 ## Display & visuals
 | Tweak | Change | Real effect | Risk |

@@ -22,7 +22,8 @@ public static partial class TweakCatalog
         "win.widgets" or "perf.fth" => TweakComponent.System,
         "gpu.tdrdelay" or "gpu.autohdr" => TweakComponent.Gpu,
         "net.llmnr" or "net.mapsupdate" => TweakComponent.Network,
-        "input.numlock" or "input.hovertime" or "input.narratorkey" or "input.altshift" => TweakComponent.Input,
+        "input.numlock" or "input.hovertime" or "input.narratorkey" or "input.altshift"
+            or "input.pointer1to1" or "input.mousekeys" or "input.touchpadoff" => TweakComponent.Input,
         "vfx.darkmode" or "vfx.wallpaper" or "vfx.scrollbars" or "vfx.signinblur" or "win.snapassist" or "win.snapflyout" or "win.snapbar" => TweakComponent.Display,
         "privacy.location" or "privacy.appdiag" or "privacy.lockscreen" or "privacy.recall" or "privacy.sharedevices" or "privacy.wer"
             or "privacy.typinginsights" or "privacy.voiceactivation" or "privacy.searchhighlights"
@@ -651,7 +652,77 @@ public static partial class TweakCatalog
             Risk = Risk.Moderate, RequiresAdmin = true, AppliesAfter = "Restart", Compatibility = "Windows 10 and 11.",
             Ops = [RegOp.DWord(Hive.HKLM, Fth, "Enabled", 0, 1)],
         },
+
+        // ───────────────────────────── Mouse (2.6)
+        new()
+        {
+            Id = "input.pointer1to1", Name = "Set pointer speed to the 1:1 notch (6 of 11)", Category = TweakCategory.Gaming,
+            Description = "Puts the Windows pointer speed slider back on the middle notch, where one count from the mouse moves the cursor exactly one pixel.",
+            ExpectedEffect = "Every other notch scales the mouse's movement. Faster notches skip pixels, so fine aim gets jumpy, and slower ones throw away movement. At 6 of 11 the cursor follows the sensor exactly, so change your sensitivity with the mouse's DPI instead. Affects the desktop, menus and games that use the Windows cursor; games with raw input ignore this slider.",
+            Explanation = "Same as Settings → Bluetooth & devices → Mouse → Mouse pointer speed set to 10 (the 6th notch in the classic Control Panel), the Windows default. Applied immediately. Best together with \"Enhance pointer precision\" turned off. Turning this off restores your previous speed.",
+            Ops = [RegOp.Str(Hive.HKCU, MouseKey, "MouseSensitivity", "10", "10")],
+            AfterChange = _ => ApplyPointerSpeed(),
+        },
+        new()
+        {
+            Id = "input.mousekeys", Name = "Turn off the Mouse Keys shortcut", Category = TweakCategory.Gaming,
+            Description = "Left Alt + Left Shift + Num Lock no longer turns on Mouse Keys.",
+            ExpectedEffect = "No surprise prompt, and the number pad keeps working as keys instead of moving the cursor, when you hit that combination mid-game. Mouse Keys itself still works if you turn it on in Settings.",
+            Explanation = "Same as Settings → Accessibility → Mouse → \"Mouse keys\" keyboard shortcut. Clears only the shortcut bit (MKF_HOTKEYACTIVE) in the Mouse Keys flags, leaving your other Mouse Keys settings as they are. Turning this off restores the previous flags.",
+            AppliesAfter = "Sign out",
+            ChangesText = @"HKCU\Control Panel\Accessibility\MouseKeys\Flags: shortcut bit (4) cleared",
+            CustomState = () => FlagBitClear(MouseKeysKey, HotkeyActive),
+            CustomApply = () => SetFlagBit("input.mousekeys", MouseKeysKey, HotkeyActive, true, "Mouse Keys shortcut"),
+            CustomRevert = () => SetFlagBit("input.mousekeys", MouseKeysKey, HotkeyActive, false, "Mouse Keys shortcut"),
+        },
+        new()
+        {
+            Id = "input.touchpadoff", Name = "Turn off the touchpad when a mouse is connected", Category = TweakCategory.Gaming,
+            Description = "On a laptop, the touchpad stops responding while a mouse is plugged in or paired.",
+            ExpectedEffect = "Your palm or wrist brushing the touchpad can't nudge the cursor, click or scroll while you play with a mouse. Unplug the mouse and the touchpad works again.",
+            Explanation = "Same as Settings → Bluetooth & devices → Touchpad → untick \"Leave touchpad on when a mouse is connected\" (LeaveOnWithMouse=0). Needs a Precision Touchpad, which nearly every Windows laptop since 2017 has.",
+            AppliesAfter = "Sign out", Compatibility = "Windows 10 and 11 laptops with a Precision Touchpad.",
+            SupportCheck = () => !PowerCaps.HasBattery ? "This PC has no battery, so it has no built-in touchpad." : null,
+            Ops = [RegOp.DWord(Hive.HKCU, @"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad", "LeaveOnWithMouse", 0, 1)],
+        },
     ];
+
+    // ───────────────────────────── Mouse helpers
+
+    private const string MouseKey = @"Control Panel\Mouse";
+    private const string MouseKeysKey = @"Control Panel\Accessibility\MouseKeys";
+    private const int HotkeyActive = 0x4;          // MKF_HOTKEYACTIVE
+    private const uint SpiSetMouseSpeed = 0x0071;  // SPI_SETMOUSESPEED
+
+    /// <summary>Tells Windows the pointer speed now in the registry, so it applies without signing out.</summary>
+    private static void ApplyPointerSpeed()
+    {
+        if (Reg.Read(Hive.HKCU, MouseKey, "MouseSensitivity") is string s && int.TryParse(s, out var v) && v is >= 1 and <= 20)
+            Win32.SystemParametersInfo(SpiSetMouseSpeed, 0, (IntPtr)v, Win32.SPIF_SENDCHANGE);
+    }
+
+    /// <summary>True when the given bit is clear in an accessibility Flags string (null if unreadable).</summary>
+    private static bool? FlagBitClear(string path, int bit) =>
+        Reg.Read(Hive.HKCU, path, "Flags") is string s && int.TryParse(s, out var f) ? (f & bit) == 0 : null;
+
+    /// <summary>Clears one bit in an accessibility Flags string (journaling the old value), or restores it.</summary>
+    private static Task<(bool, string)> SetFlagBit(string id, string path, int bit, bool clear, string label) => Task.Run<(bool, string)>(() =>
+    {
+        int f = Reg.Read(Hive.HKCU, path, "Flags") is string s && int.TryParse(s, out var p) ? p : -1;
+        if (clear)
+        {
+            if (f < 0) return (false, "Windows didn't return the current setting.");
+            var snap = Reg.Capture(Hive.HKCU, path, "Flags");
+            Reg.Write(Hive.HKCU, path, "Flags", (f & ~bit).ToString(), Microsoft.Win32.RegistryValueKind.String);
+            Journal.Add(new ChangeRecord { Kind = ChangeKind.Tweak, Target = id + ":raw", Title = $"{label}: Flags {f} → {f & ~bit}", Detail = "Previous value recorded; turning the tweak off restores it.", Snapshots = [snap] });
+            return (true, $"{label} turned off. Takes effect after you sign out.");
+        }
+        var rec = Journal.All.FirstOrDefault(r => r.Target == id + ":raw" && !r.RolledBack);
+        if (rec is not null) { foreach (var sn in rec.Snapshots) Reg.Restore(sn); Journal.MarkRolledBack(rec); }
+        else if (f >= 0) Reg.Write(Hive.HKCU, path, "Flags", (f | bit).ToString(), Microsoft.Win32.RegistryValueKind.String);
+        else return (false, "Windows didn't return the current setting.");
+        return (true, $"{label} restored. Takes effect after you sign out.");
+    });
 
     // ───────────────────────────── CPU speed caps
 

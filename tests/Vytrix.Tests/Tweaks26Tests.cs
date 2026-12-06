@@ -18,6 +18,9 @@ public class Tweaks26Tests
     [InlineData("cpu.fullspeed")]
     [InlineData("win.widgets")]
     [InlineData("perf.fth")]
+    [InlineData("input.pointer1to1")]
+    [InlineData("input.mousekeys")]
+    [InlineData("input.touchpadoff")]
     public void New_tweaks_are_in_the_catalog_with_a_component(string id)
     {
         var t = TweakCatalog.ById(id);
@@ -136,4 +139,53 @@ public class PerformanceCheckTests
 
     [Fact]
     public void Performance_checks_never_throw() => Advisor.PerformanceChecks();
+}
+
+public class MousePollingTests
+{
+    private const long Freq = 10_000_000;
+
+    /// <summary>Reports at a steady rate for the given seconds, with an optional pause in the middle.</summary>
+    private static List<long> Reports(int hz, double seconds, double pauseAt = -1, double pause = 0)
+    {
+        var list = new List<long>();
+        for (double t = 0; t < seconds; t += 1.0 / hz)
+        {
+            if (pauseAt >= 0 && t >= pauseAt && t < pauseAt + pause) continue;
+            list.Add((long)(t * Freq));
+        }
+        return list;
+    }
+
+    [Theory]
+    [InlineData(125)]
+    [InlineData(500)]
+    [InlineData(1000)]
+    [InlineData(4000)]
+    [InlineData(8000)]
+    public void Steady_movement_gives_the_standard_rate(int hz) =>
+        Assert.Equal(hz, MousePollTest.Estimate(Reports(hz, 5), Freq).NearestStandardHz);
+
+    [Fact]
+    public void Pauses_in_movement_do_not_lower_the_result() =>
+        Assert.Equal(1000, MousePollTest.Estimate(Reports(1000, 5, pauseAt: 1, pause: 2), Freq).NearestStandardHz);
+
+    [Fact]
+    public void Too_little_movement_gives_no_answer() =>
+        Assert.Equal((0, 0), MousePollTest.Estimate(Reports(1000, 0.02), Freq));
+
+    [Fact]
+    public void Advice_matches_the_rate()
+    {
+        Assert.Contains("1000 Hz", MousePollTest.Advice(125));
+        Assert.Contains("Nothing to change", MousePollTest.Advice(1000));
+        Assert.Contains("CPU", MousePollTest.Advice(8000));
+    }
+
+    [Fact]
+    public void Laptop_only_mouse_tweak_says_why_on_a_desktop()
+    {
+        var reason = TweakCatalog.ById("input.touchpadoff")!.SupportCheck!();
+        if (!PowerCaps.HasBattery) Assert.Equal("This PC has no battery, so it has no built-in touchpad.", reason);
+    }
 }

@@ -16,6 +16,50 @@ public sealed class GamingPage : PageBase
     private readonly StackPanel _plans = new();
     private readonly StackPanel _games = new();
     private readonly StackPanel _overlays = new();
+    private readonly StackPanel _poll = new();
+    private Button _pollRun = null!;
+
+    /// <summary>Counts raw mouse reports for 5 seconds and shows the polling rate with advice.</summary>
+    private async Task TestPollingAsync()
+    {
+        var win = Window.GetWindow(this);
+        if (win is null) return;
+        _pollRun.IsEnabled = false;
+        _poll.Children.Clear();
+        var live = new TextBlock { Text = "Move your mouse quickly in circles…", FontSize = 22, FontWeight = FontWeights.SemiBold };
+        var hint = new TextBlock { Text = "5 s left", Style = Ui.Style("Dim"), FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0) };
+        _poll.Children.Add(live);
+        _poll.Children.Add(hint);
+        using var test = new MousePollTest(win);
+        try
+        {
+            if (!test.Start())
+            {
+                _poll.Children.Clear();
+                _poll.Children.Add(Kit.Notice("Windows didn't let VYTRIX listen to the mouse. Try again, or restart VYTRIX.", "warn"));
+                return;
+            }
+            for (int i = 1; i <= 20; i++)
+            {
+                await Task.Delay(250);
+                var (hz, _) = MousePollTest.Estimate(test.Busiest(), System.Diagnostics.Stopwatch.Frequency);
+                if (hz > 0) live.Text = $"{hz:N0} Hz";
+                hint.Text = $"{(20 - i) / 4.0:0.#} s left";
+            }
+            var (measured, nearest) = MousePollTest.Estimate(test.Busiest(), System.Diagnostics.Stopwatch.Frequency);
+            _poll.Children.Clear();
+            if (nearest == 0)
+            {
+                _poll.Children.Add(Kit.Notice("VYTRIX didn't see enough mouse movement. Click the button again and keep the mouse moving the whole time.", "warn"));
+                return;
+            }
+            _poll.Children.Add(new TextBlock { Text = $"{nearest:N0} Hz", FontSize = 26, FontWeight = FontWeights.SemiBold });
+            _poll.Children.Add(new TextBlock { Text = $"Measured {measured:N0} reports a second at its peak, about every {1000.0 / nearest:0.###} ms.", Style = Ui.Style("Dim"), FontSize = 12.5, Margin = new Thickness(0, 2, 0, 8) });
+            _poll.Children.Add(new TextBlock { Text = MousePollTest.Advice(nearest), TextWrapping = TextWrapping.Wrap, FontSize = 13 });
+            Log.Info("mouse", $"Polling rate test: {measured} Hz measured, {nearest} Hz nearest.");
+        }
+        finally { _pollRun.IsEnabled = true; }
+    }
     private readonly StackPanel _gpuInfo = new();
 
     // Launchers, overlays and sync tools commonly running while gaming. Shown for information; ending them is optional.
@@ -58,6 +102,12 @@ public sealed class GamingPage : PageBase
         var g = Kit.Grid(380, 2);
         foreach (var t in TweakCatalog.All.Where(t => t.Category == TweakCategory.Gaming)) g.Children.Add(new TweakView(t));
         Body.Children.Add(g);
+
+        Body.Children.Add(Kit.Section("Mouse"));
+        _pollRun = Ui.IconButton("IcoMouse", "Test polling rate", "Primary");
+        _pollRun.Click += async (_, _) => await TestPollingAsync();
+        _poll.Children.Add(new TextBlock { Text = "Click the button, then move your mouse quickly in circles for 5 seconds. VYTRIX counts the reports your mouse actually sends, so this works with any brand.", Style = Ui.Style("Dim"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
+        Body.Children.Add(Kit.Card(_poll, "Mouse polling rate", "How many times a second your mouse reports its position. Measured, not read from a setting.", _pollRun));
 
         Body.Children.Add(Kit.Section("Graphics"));
         var gg = Kit.Grid(380, 2);
